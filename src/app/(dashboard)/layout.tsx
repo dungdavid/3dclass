@@ -15,7 +15,10 @@ export default async function DashboardLayout({
 
   return (
     <div className="flex flex-1 flex-col">
-      <DashboardNav teacherName={teacher.fullName} />
+      <DashboardNav
+        teacherName={teacher.fullName}
+        teacherAvatarId={teacher.avatarId}
+      />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         {children}
       </main>

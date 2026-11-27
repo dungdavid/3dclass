@@ -1,0 +1,263 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls } from "@react-three/drei";
+import { Room } from "./Room";
+import { FrontArea } from "./FrontArea";
+import { StudentDesk } from "./StudentDesk";
+import { PersonFigure } from "./PersonFigure";
+import { CeilingFan } from "./CeilingFan";
+import { FluorescentLight } from "./FluorescentLight";
+import { roomDimensions, seatPosition } from "./layout-geometry";
+import {
+  AVATAR_PRESETS,
+  findAvatarPreset,
+  listAvatarPresets,
+} from "@/lib/avatar-presets";
+import { setStudentAvatarAction } from "@/actions/avatar";
+import { GENDER_LABELS } from "@/lib/labels";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import type { SceneData } from "./types";
+
+const GROUP_COLORS = [
+  "#2458c4",
+  "#1f8a4c",
+  "#c0392b",
+  "#d63384",
+  "#6f42c1",
+  "#20a39e",
+  "#e08e0b",
+  "#495057",
+];
+
+function groupColor(groupIndex: number | null): string | null {
+  if (groupIndex === null) return null;
+  return GROUP_COLORS[groupIndex % GROUP_COLORS.length] ?? null;
+}
+
+type ClassroomExplorerProps = {
+  sceneData: SceneData;
+  showGroupColors?: boolean;
+};
+
+export function ClassroomExplorer({
+  sceneData,
+  showGroupColors = false,
+}: ClassroomExplorerProps) {
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
+    null,
+  );
+  const [isPending, startTransition] = useTransition();
+
+  const { width, depth } = roomDimensions(sceneData.rows, sceneData.columns);
+
+  const studentsBySeat = useMemo(() => {
+    const map = new Map<string, typeof sceneData.students>();
+    for (const student of sceneData.students) {
+      if (!student.seatId) continue;
+      const list = map.get(student.seatId) ?? [];
+      list.push(student);
+      map.set(student.seatId, list);
+    }
+    return map;
+  }, [sceneData]);
+
+  const unassignedStudents = useMemo(
+    () => sceneData.students.filter((student) => !student.seatId),
+    [sceneData],
+  );
+
+  const selectedStudent = sceneData.students.find(
+    (student) => student.id === selectedStudentId,
+  );
+
+  const teacherPreset =
+    findAvatarPreset(sceneData.teacherAvatarId) ?? AVATAR_PRESETS[6];
+
+  function handleSelectAvatar(avatarId: string) {
+    if (!selectedStudent) return;
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("avatarId", avatarId);
+      const result = await setStudentAvatarAction(
+        sceneData.classId,
+        selectedStudent.id,
+        { status: "idle" },
+        formData,
+      );
+      if (result.status === "error") {
+        toast.error(result.message ?? "Cập nhật nhân vật thất bại");
+      } else {
+        toast.success("Đã cập nhật nhân vật");
+      }
+    });
+  }
+
+  return (
+    <div className="flex flex-1 flex-col gap-4 lg:flex-row">
+      <div className="bg-accent/20 h-[520px] flex-1 overflow-hidden rounded-xl border">
+        <Canvas
+          shadows={false}
+          dpr={[1, 1.5]}
+          camera={{
+            position: [
+              width * 0.32,
+              Math.max(width, depth) * 0.42,
+              depth * 0.06,
+            ],
+            fov: 50,
+          }}
+          onPointerMissed={() => setSelectedStudentId(null)}
+        >
+          <ambientLight intensity={0.65} />
+          <directionalLight position={[3, 6, 2]} intensity={0.5} />
+
+          <Room width={width} depth={depth} />
+          <FrontArea />
+          {teacherPreset && (
+            <group position={[0, 0, 1.1]} rotation={[0, Math.PI, 0]}>
+              <PersonFigure preset={teacherPreset} />
+            </group>
+          )}
+
+          <CeilingFan position={[0, 2.8, depth / 2]} />
+          <FluorescentLight position={[-width / 4, 3, depth / 3]} />
+          <FluorescentLight position={[width / 4, 3, (depth * 2) / 3]} />
+
+          {sceneData.seats.map((seat) => {
+            const [x, y, z] = seatPosition(
+              seat.row,
+              seat.column,
+              sceneData.columns,
+            );
+            const occupants = studentsBySeat.get(seat.id) ?? [];
+            const seatSpan = 0.5 * Math.max(seat.capacity, 1) + 0.3;
+            return (
+              <group key={seat.id} position={[x, y, z]}>
+                <StudentDesk capacity={seat.capacity} />
+                {occupants.map((student, index) => {
+                  const preset =
+                    findAvatarPreset(student.avatarId) ??
+                    listAvatarPresets("STUDENT", student.gender)[0];
+                  if (!preset) return null;
+                  const seatCount = Math.max(seat.capacity, 1);
+                  const offsetX =
+                    -seatSpan / 2 +
+                    0.25 +
+                    (index * (seatSpan - 0.5)) / Math.max(seatCount - 1, 1);
+                  return (
+                    <group
+                      key={student.id}
+                      position={[seatCount > 1 ? offsetX : 0, 0, -0.35]}
+                    >
+                      <PersonFigure
+                        preset={preset}
+                        selected={student.id === selectedStudentId}
+                        ringColor={
+                          showGroupColors
+                            ? groupColor(student.groupIndex)
+                            : null
+                        }
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedStudentId(student.id);
+                        }}
+                      />
+                    </group>
+                  );
+                })}
+              </group>
+            );
+          })}
+
+          {unassignedStudents.length > 0 && (
+            <group position={[0, 0, depth - 0.8]}>
+              {unassignedStudents.map((student, index) => {
+                const preset =
+                  findAvatarPreset(student.avatarId) ??
+                  listAvatarPresets("STUDENT", student.gender)[0];
+                if (!preset) return null;
+                const x = (index - (unassignedStudents.length - 1) / 2) * 0.6;
+                return (
+                  <group key={student.id} position={[x, 0, 0]}>
+                    <PersonFigure
+                      preset={preset}
+                      selected={student.id === selectedStudentId}
+                      ringColor={
+                        showGroupColors ? groupColor(student.groupIndex) : null
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedStudentId(student.id);
+                      }}
+                    />
+                  </group>
+                );
+              })}
+            </group>
+          )}
+
+          <OrbitControls
+            makeDefault
+            target={[0, 0.9, depth / 2]}
+            minDistance={3}
+            maxDistance={Math.max(width, depth) * 1.3}
+            maxPolarAngle={Math.PI / 2.1}
+          />
+        </Canvas>
+      </div>
+
+      <div className="w-full shrink-0 lg:w-72">
+        {selectedStudent ? (
+          <div className="flex flex-col gap-3 rounded-xl border p-4">
+            <div>
+              <p className="font-medium">{selectedStudent.fullName}</p>
+              <p className="text-muted-foreground text-sm">
+                {GENDER_LABELS[selectedStudent.gender]}
+                {selectedStudent.seatId ? "" : " · Chưa có chỗ ngồi"}
+              </p>
+            </div>
+            <p className="text-sm font-medium">Tùy chỉnh nhân vật</p>
+            <div className="grid grid-cols-3 gap-2">
+              {listAvatarPresets("STUDENT", selectedStudent.gender).map(
+                (preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleSelectAvatar(preset.id)}
+                    className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-xs transition-colors ${
+                      selectedStudent.avatarId === preset.id
+                        ? "border-primary bg-primary/10"
+                        : "hover:bg-accent"
+                    }`}
+                  >
+                    <span
+                      className="size-6 rounded-full border"
+                      style={{ backgroundColor: preset.outfitColor }}
+                    />
+                    {preset.label.replace(/^Học sinh (nam|nữ) /, "")}
+                  </button>
+                ),
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedStudentId(null)}
+            >
+              Đóng
+            </Button>
+          </div>
+        ) : (
+          <div className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
+            Nhấp vào một học sinh trong lớp học 3D để xem thông tin và tùy chỉnh
+            nhân vật.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
