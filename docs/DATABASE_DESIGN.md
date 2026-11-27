@@ -129,16 +129,16 @@ model GroupMember {
 
 ## 3. Giải thích các ràng buộc quan trọng
 
-| Yêu cầu | Cách đảm bảo |
-|---|---|
-| Mỗi học sinh tối đa 1 chỗ đang hoạt động | `StudentSeat.studentId` là **primary key** (không phải unique thường) → không thể có 2 dòng cho 1 học sinh |
-| Không trùng ô trong lưới | `Seat` có `@@unique([layoutId, row, column])` |
-| Capacity bàn không bị vượt | Service kiểm tra `count(StudentSeat where seatId = X) < seat.capacity` trong `prisma.$transaction` trước khi insert |
-| Không gán học sinh sai lớp | Service kiểm tra `seat.layout.classId === student.classId` trước khi tạo `StudentSeat`, ném lỗi nghiệp vụ nếu sai |
-| Mỗi học sinh tối đa 1 nhóm đang hoạt động | `GroupMember.studentId` là **primary key** |
-| Chia nhóm lại không ảnh hưởng chỗ ngồi | `StudentGroup`/`GroupMember` hoàn toàn độc lập với `Seat`/`StudentSeat` — không có khóa ngoại nào nối 2 nhánh này |
-| Xóa lớp → dọn sạch dữ liệu liên quan | `onDelete: Cascade` xuyên suốt: xóa `Class` → xóa `Student`, `ClassroomLayout` (→ `Seat` → `StudentSeat`), `StudentGroup` (→ `GroupMember`) |
-| Không lưu tọa độ 3D | Không có cột x/y/z ở đâu cả — scene 3D tự tính world position từ `Seat.row`/`Seat.column` và kích thước bàn cố định trong code |
+| Yêu cầu                                   | Cách đảm bảo                                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mỗi học sinh tối đa 1 chỗ đang hoạt động  | `StudentSeat.studentId` là **primary key** (không phải unique thường) → không thể có 2 dòng cho 1 học sinh                                  |
+| Không trùng ô trong lưới                  | `Seat` có `@@unique([layoutId, row, column])`                                                                                               |
+| Capacity bàn không bị vượt                | Service kiểm tra `count(StudentSeat where seatId = X) < seat.capacity` trong `prisma.$transaction` trước khi insert                         |
+| Không gán học sinh sai lớp                | Service kiểm tra `seat.layout.classId === student.classId` trước khi tạo `StudentSeat`, ném lỗi nghiệp vụ nếu sai                           |
+| Mỗi học sinh tối đa 1 nhóm đang hoạt động | `GroupMember.studentId` là **primary key**                                                                                                  |
+| Chia nhóm lại không ảnh hưởng chỗ ngồi    | `StudentGroup`/`GroupMember` hoàn toàn độc lập với `Seat`/`StudentSeat` — không có khóa ngoại nào nối 2 nhánh này                           |
+| Xóa lớp → dọn sạch dữ liệu liên quan      | `onDelete: Cascade` xuyên suốt: xóa `Class` → xóa `Student`, `ClassroomLayout` (→ `Seat` → `StudentSeat`), `StudentGroup` (→ `GroupMember`) |
+| Không lưu tọa độ 3D                       | Không có cột x/y/z ở đâu cả — scene 3D tự tính world position từ `Seat.row`/`Seat.column` và kích thước bàn cố định trong code              |
 
 ## 4. Transaction
 
@@ -148,13 +148,13 @@ model GroupMember {
 
 ## 5. Điều chỉnh so với schema phác thảo bạn gửi
 
-| Thay đổi | Lý do |
-|---|---|
-| Bỏ `passwordHash` | Dùng Supabase Auth, không tự lưu mật khẩu — đúng với lựa chọn "authentication provider reference" trong schema gốc của bạn |
-| Thêm `Teacher.avatarId` | Module 4 yêu cầu avatar giáo viên nam/nữ nhưng schema gốc không có trường nào cho việc này |
-| `grade` dùng enum thay vì số nguyên tự do | Strict typing, tránh giá trị khối ngoài 6-9 lọt vào DB |
-| Không tạo bảng `AvatarPreset` | Preset là dữ liệu tĩnh, không do giáo viên tạo — lưu trong code (`src/lib/avatar-presets.ts`) để tránh một bảng DB chỉ chứa dữ liệu seed cố định |
-| Không lưu toạ độ 3D ở `Seat`/`ClassroomLayout` | Đúng yêu cầu của bạn — tính từ `row`/`column` khi render |
+| Thay đổi                                       | Lý do                                                                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bỏ `passwordHash`                              | Dùng Supabase Auth, không tự lưu mật khẩu — đúng với lựa chọn "authentication provider reference" trong schema gốc của bạn                       |
+| Thêm `Teacher.avatarId`                        | Module 4 yêu cầu avatar giáo viên nam/nữ nhưng schema gốc không có trường nào cho việc này                                                       |
+| `grade` dùng enum thay vì số nguyên tự do      | Strict typing, tránh giá trị khối ngoài 6-9 lọt vào DB                                                                                           |
+| Không tạo bảng `AvatarPreset`                  | Preset là dữ liệu tĩnh, không do giáo viên tạo — lưu trong code (`src/lib/avatar-presets.ts`) để tránh một bảng DB chỉ chứa dữ liệu seed cố định |
+| Không lưu toạ độ 3D ở `Seat`/`ClassroomLayout` | Đúng yêu cầu của bạn — tính từ `row`/`column` khi render                                                                                         |
 
 ## 6. Index
 
