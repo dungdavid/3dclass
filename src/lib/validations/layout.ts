@@ -6,7 +6,11 @@ export const gapSchema = z.object({
 });
 
 export const layoutInputSchema = z.object({
-  rows: z.number().int().min(1, "Phải có ít nhất 1 hàng").max(20, "Tối đa 20 hàng"),
+  rows: z
+    .number()
+    .int()
+    .min(1, "Phải có ít nhất 1 hàng")
+    .max(20, "Tối đa 20 hàng"),
   columns: z
     .number()
     .int()

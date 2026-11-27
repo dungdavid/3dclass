@@ -23,7 +23,10 @@ export async function getSeatingOverview(
       where: { classId },
       include: { seats: true },
     }),
-    prisma.student.findMany({ where: { classId }, orderBy: { fullName: "asc" } }),
+    prisma.student.findMany({
+      where: { classId },
+      orderBy: { fullName: "asc" },
+    }),
     prisma.studentSeat.findMany({
       where: { student: { classId } },
     }),
@@ -63,7 +66,9 @@ export async function commitSeatChanges(
       .filter((id): id is string => id !== null);
 
     if (seatIds.length > 0) {
-      const layout = await tx.classroomLayout.findUnique({ where: { classId } });
+      const layout = await tx.classroomLayout.findUnique({
+        where: { classId },
+      });
       if (!layout) {
         throw new AppError("VALIDATION", "Lớp học chưa có sơ đồ chỗ ngồi");
       }
@@ -76,7 +81,9 @@ export async function commitSeatChanges(
       }
     }
 
-    await tx.studentSeat.deleteMany({ where: { studentId: { in: studentIds } } });
+    await tx.studentSeat.deleteMany({
+      where: { studentId: { in: studentIds } },
+    });
 
     for (const change of changes) {
       if (change.seatId === null) continue;

@@ -5,11 +5,7 @@ import { avatarInputSchema } from "@/lib/validations/avatar";
 import { setStudentAvatar, setTeacherAvatar } from "@/services/avatar.service";
 import { requireCurrentTeacher } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 export async function setStudentAvatarAction(
   classId: string,
@@ -62,5 +58,3 @@ export async function setTeacherAvatarAction(
   revalidatePath("/", "layout");
   return { status: "success", message: "Đã cập nhật nhân vật" };
 }
-
-export { initialActionState };

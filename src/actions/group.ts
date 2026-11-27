@@ -5,11 +5,7 @@ import { groupCountInputSchema } from "@/lib/validations/group";
 import { shuffleGroups } from "@/services/group.service";
 import { requireCurrentTeacher } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 export async function shuffleGroupsAction(
   classId: string,
@@ -37,5 +33,3 @@ export async function shuffleGroupsAction(
   revalidatePath(`/lop-hoc/${classId}/chia-nhom`);
   return { status: "success", message: "Đã chia nhóm" };
 }
-
-export { initialActionState };

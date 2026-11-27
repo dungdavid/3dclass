@@ -30,7 +30,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if ((pathname === "/dang-nhap" || pathname === "/dang-ky") && authenticated) {
+  const isGuestOnlyPath =
+    pathname === "/" || pathname === "/dang-nhap" || pathname === "/dang-ky";
+  if (isGuestOnlyPath && authenticated) {
     return NextResponse.redirect(new URL("/lop-hoc", request.url));
   }
 

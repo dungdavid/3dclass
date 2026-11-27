@@ -5,11 +5,7 @@ import { registerSchema, loginSchema } from "@/lib/validations/auth";
 import { registerTeacher, authenticateTeacher } from "@/services/auth.service";
 import { createSession, destroySession } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 export async function registerAction(
   _prevState: ActionState,
@@ -74,5 +70,3 @@ export async function logoutAction(): Promise<never> {
   await destroySession();
   redirect("/dang-nhap");
 }
-
-export { initialActionState };

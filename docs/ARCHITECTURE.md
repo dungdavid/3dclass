@@ -136,7 +136,17 @@ Mọi trang tải dữ liệu bắt buộc có 4 trạng thái: loading (`loadin
 
 **Prisma 7.10.1**: datasource URL không còn khai báo trong `schema.prisma` mà chuyển vào `prisma7.config.ts` (`prisma init` tự đặt tên file có số phiên bản). File config này chỉ phục vụ **CLI** (`migrate`, `db pull`...); `PrismaClient` lúc runtime lấy connection string riêng qua driver adapter (`@prisma/adapter-pg`) trong `src/lib/prisma.ts`, không đọc từ file config đó. Type `Datasource` của bản 7.10.1 chỉ có trường `url` (không có `directUrl`), nên: `prisma7.config.ts.datasource.url` = connection **trực tiếp** (`DIRECT_URL` — migrate cần giữ 1 session), còn `src/lib/prisma.ts` dùng connection **pooled** (`DATABASE_URL`) cho app lúc chạy.
 
-## 10. Điều chỉnh so với schema phác thảo của bạn
+## 10. Ghi chú UI (shadcn trên nền Base UI, không phải Radix)
+
+`npx shadcn@latest init` ở bản này sinh component dùng **`@base-ui/react`** làm primitive (không phải Radix UI như đa số hướng dẫn shadcn khác) — vài khác biệt quan trọng phát hiện khi build Phase 3:
+
+- **Không có `asChild`**: Base UI dùng prop `render` để "biến" trigger/button thành phần tử khác. Thay `<DialogTrigger asChild><Button>...</Button></DialogTrigger>` bằng `<DialogTrigger render={<Button>...</Button>} />`.
+- **`<Button render={<Link .../>}>` cần thêm `nativeButton={false}`**: mặc định Base UI Button giả định phần tử thay thế là `<button>` thật; dùng để render `<Link>` (thẻ `<a>`) phải tắt cờ này, nếu không sẽ có warning trong console.
+- **`<Select>` không tự suy ra label hiển thị từ `<SelectItem>`**: phải truyền `items={{ VALUE: "Nhãn hiển thị" }}` vào `<Select>` thì `<SelectValue>` mới hiện đúng nhãn tiếng Việt thay vì hiện raw enum value (ví dụ "GRADE_6" thay vì "Khối 6"). Đây là bug thật đã phát hiện và sửa khi test trên trình duyệt, không phải chỉ lý thuyết.
+- **ESLint (`eslint-config-next` 16) có 2 rule `react-hooks` mới rất chặt**: `set-state-in-effect` (cấm gọi `setState` đồng bộ trong `useEffect`) và `refs` (cấm đọc/ghi `ref.current` trong lúc render, kể cả pattern "so sánh ref với giá trị trước đó" chính thức trong tài liệu React). Hệ quả: mẫu "đóng dialog khi Server Action thành công" không thể dùng `useActionState` + `useEffect`/ref như thường thấy — phải chuyển sang gọi action thủ công trong `onSubmit` (qua `useTransition`), set state ngay trong handler (xem `class-form-dialog.tsx`, `student-form-dialog.tsx`).
+- **Chọn item trong `<Select>` qua "pointer event" giả lập không đáng tin 100%**: khi test tự động, đôi khi phải click lại; đã xác minh hành vi thật (không phải bug code) bằng cách thử nhiều lần và kiểm tra URL/DOM state sau mỗi lần.
+
+## 11. Điều chỉnh so với schema phác thảo của bạn
 
 - Thêm `Teacher.avatarId`: schema phác thảo bạn gửi không có trường avatar cho giáo viên, nhưng Module 4 yêu cầu "giáo viên nam/nữ preset" — cần một nơi lưu lựa chọn này.
 - Dùng `passwordHash` (đúng như gợi ý gốc của bạn): sau khi chuyển DB sang Neon và bỏ Supabase, không còn provider xác thực ngoài nào để tham chiếu — mật khẩu băm bằng `bcryptjs`, lưu trực tiếp ở `Teacher.passwordHash`.

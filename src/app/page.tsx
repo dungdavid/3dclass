@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+
 export default function HomePage() {
   return (
     <main className="from-background to-accent/40 flex flex-1 flex-col items-center justify-center gap-6 bg-gradient-to-b px-6 text-center">
@@ -11,6 +14,19 @@ export default function HomePage() {
         Quản lý lớp học, sắp xếp chỗ ngồi và chia nhóm học sinh một cách trực
         quan qua mô hình lớp học 3D mô phỏng không gian trường học Việt Nam.
       </p>
+      <div className="flex gap-3">
+        <Button
+          size="lg"
+          nativeButton={false}
+          render={<Link href="/dang-nhap">Đăng nhập</Link>}
+        />
+        <Button
+          size="lg"
+          variant="outline"
+          nativeButton={false}
+          render={<Link href="/dang-ky">Đăng ký</Link>}
+        />
+      </div>
     </main>
   );
 }

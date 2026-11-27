@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { compare, hash } from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
@@ -61,7 +62,7 @@ export async function verifySessionToken(
   }
 }
 
-export async function getCurrentTeacher(): Promise<Teacher | null> {
+export const getCurrentTeacher = cache(async (): Promise<Teacher | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -70,7 +71,7 @@ export async function getCurrentTeacher(): Promise<Teacher | null> {
   if (!teacherId) return null;
 
   return prisma.teacher.findUnique({ where: { id: teacherId } });
-}
+});
 
 export async function requireCurrentTeacher(): Promise<Teacher> {
   const teacher = await getCurrentTeacher();

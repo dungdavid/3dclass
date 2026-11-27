@@ -8,7 +8,10 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "server-only": path.resolve(import.meta.dirname, "src/test/server-only-stub.ts"),
+      "server-only": path.resolve(
+        import.meta.dirname,
+        "src/test/server-only-stub.ts",
+      ),
       "@": path.resolve(import.meta.dirname, "src"),
     },
   },

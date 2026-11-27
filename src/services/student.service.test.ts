@@ -51,7 +51,10 @@ describe("listStudents", () => {
     await listStudents("class-1", TEACHER_A, { gender: "FEMALE" });
     expect(studentFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ classId: "class-1", gender: "FEMALE" }),
+        where: expect.objectContaining({
+          classId: "class-1",
+          gender: "FEMALE",
+        }),
       }),
     );
   });
@@ -61,7 +64,10 @@ describe("createStudent", () => {
   it("prevents adding a student to another teacher's class", async () => {
     classFindUnique.mockResolvedValue({ id: "class-1", teacherId: TEACHER_B });
     await expect(
-      createStudent("class-1", TEACHER_A, { fullName: "Nguyễn Văn A", gender: "MALE" }),
+      createStudent("class-1", TEACHER_A, {
+        fullName: "Nguyễn Văn A",
+        gender: "MALE",
+      }),
     ).rejects.toThrow(AppError);
     expect(studentCreate).not.toHaveBeenCalled();
   });
@@ -87,7 +93,9 @@ describe("updateStudent / deleteStudent authorization", () => {
       id: "student-1",
       class: { teacherId: TEACHER_B },
     });
-    await expect(deleteStudent("student-1", TEACHER_A)).rejects.toThrow(AppError);
+    await expect(deleteStudent("student-1", TEACHER_A)).rejects.toThrow(
+      AppError,
+    );
     expect(studentDelete).not.toHaveBeenCalled();
   });
 });

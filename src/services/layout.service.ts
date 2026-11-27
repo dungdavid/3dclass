@@ -40,7 +40,12 @@ async function generateSeats(
   for (let row = 0; row < input.rows; row += 1) {
     for (let column = 0; column < input.columns; column += 1) {
       if (isGap(row, column, input.gaps)) continue;
-      seatsData.push({ layoutId, row, column, capacity: input.defaultCapacity });
+      seatsData.push({
+        layoutId,
+        row,
+        column,
+        capacity: input.defaultCapacity,
+      });
     }
   }
 

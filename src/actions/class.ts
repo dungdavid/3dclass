@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { classInputSchema } from "@/lib/validations/class";
-import { createClass, updateClass, deleteClass } from "@/services/class.service";
+import {
+  createClass,
+  updateClass,
+  deleteClass,
+} from "@/services/class.service";
 import { requireCurrentTeacher } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 function parseClassForm(formData: FormData) {
   return classInputSchema.safeParse({
@@ -39,7 +39,10 @@ export async function createClassAction(
     if (error instanceof AppError) {
       return { status: "error", message: error.message };
     }
-    return { status: "error", message: "Tạo lớp học thất bại, vui lòng thử lại" };
+    return {
+      status: "error",
+      message: "Tạo lớp học thất bại, vui lòng thử lại",
+    };
   }
 
   revalidatePath("/lop-hoc");
@@ -85,5 +88,3 @@ export async function deleteClassAction(classId: string): Promise<ActionState> {
   revalidatePath("/lop-hoc");
   redirect("/lop-hoc");
 }
-
-export { initialActionState };

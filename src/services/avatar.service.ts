@@ -26,11 +26,18 @@ export async function setStudentAvatar(
   const student = await requireOwnedStudent(studentId, teacherId);
 
   const preset = findAvatarPreset(avatarId);
-  if (!preset || preset.role !== "STUDENT" || preset.gender !== student.gender) {
+  if (
+    !preset ||
+    preset.role !== "STUDENT" ||
+    preset.gender !== student.gender
+  ) {
     throw new AppError("VALIDATION", "Nhân vật không hợp lệ cho học sinh này");
   }
 
-  return prisma.student.update({ where: { id: studentId }, data: { avatarId } });
+  return prisma.student.update({
+    where: { id: studentId },
+    data: { avatarId },
+  });
 }
 
 export async function setTeacherAvatar(
@@ -42,5 +49,8 @@ export async function setTeacherAvatar(
     throw new AppError("VALIDATION", "Nhân vật không hợp lệ cho giáo viên");
   }
 
-  return prisma.teacher.update({ where: { id: teacherId }, data: { avatarId } });
+  return prisma.teacher.update({
+    where: { id: teacherId },
+    data: { avatarId },
+  });
 }

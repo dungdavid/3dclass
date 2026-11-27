@@ -5,8 +5,12 @@ type FakeStudent = { id: string; classId: string };
 const classFindUnique = vi.fn();
 const studentFindMany = vi.fn();
 
-let createdGroups: Array<{ id: string; classId: string; groupIndex: number; name: string }> =
-  [];
+let createdGroups: Array<{
+  id: string;
+  classId: string;
+  groupIndex: number;
+  name: string;
+}> = [];
 let members: Array<{ studentId: string; groupId: string }> = [];
 
 const tx = {
@@ -78,17 +82,23 @@ beforeEach(() => {
 describe("shuffleGroups", () => {
   it("rejects an invalid (non-positive) group count", async () => {
     studentFindMany.mockResolvedValue(makeStudents(10));
-    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 0)).rejects.toThrow(AppError);
+    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 0)).rejects.toThrow(
+      AppError,
+    );
   });
 
   it("rejects when the class has no students", async () => {
     studentFindMany.mockResolvedValue([]);
-    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 3)).rejects.toThrow(AppError);
+    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 3)).rejects.toThrow(
+      AppError,
+    );
   });
 
   it("rejects when the group count exceeds the number of students", async () => {
     studentFindMany.mockResolvedValue(makeStudents(2));
-    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 3)).rejects.toThrow(AppError);
+    await expect(shuffleGroups(CLASS_ID, TEACHER_A, 3)).rejects.toThrow(
+      AppError,
+    );
   });
 
   it("assigns every student to exactly one group with no duplicates", async () => {
@@ -97,7 +107,9 @@ describe("shuffleGroups", () => {
 
     const groups = await shuffleGroups(CLASS_ID, TEACHER_A, 5);
 
-    const allStudentIds = groups.flatMap((g) => g.members.map((m) => m.studentId));
+    const allStudentIds = groups.flatMap((g) =>
+      g.members.map((m) => m.studentId),
+    );
     expect(allStudentIds).toHaveLength(40);
     expect(new Set(allStudentIds).size).toBe(40);
     expect(groups).toHaveLength(5);

@@ -13,7 +13,10 @@ export async function commitSeatChangesAction(
 ): Promise<ActionState> {
   const parsed = seatChangesInputSchema.safeParse(changes);
   if (!parsed.success) {
-    return { status: "error", message: "Dữ liệu sắp xếp chỗ ngồi không hợp lệ" };
+    return {
+      status: "error",
+      message: "Dữ liệu sắp xếp chỗ ngồi không hợp lệ",
+    };
   }
 
   try {

@@ -17,19 +17,19 @@ Xây dựng Class3D: hệ thống quản lý lớp học cho giáo viên THCS Vi
 
 ## 3. Công nghệ đã chốt
 
-| Lớp             | Lựa chọn                                                                            |
-| --------------- | ----------------------------------------------------------------------------------- |
-| Framework       | Next.js (App Router, bản ổn định mới nhất) + React + TypeScript strict              |
-| UI              | Tailwind CSS + shadcn/ui                                                            |
-| 3D              | React Three Fiber + Three.js + Drei                                                 |
-| Backend logic   | Server Actions (mutation) + Route Handlers (read API cho client 3D) + service layer |
-| DB              | PostgreSQL (Neon) + Prisma ORM                                                      |
+| Lớp             | Lựa chọn                                                                                  |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| Framework       | Next.js (App Router, bản ổn định mới nhất) + React + TypeScript strict                    |
+| UI              | Tailwind CSS + shadcn/ui                                                                  |
+| 3D              | React Three Fiber + Three.js + Drei                                                       |
+| Backend logic   | Server Actions (mutation) + Route Handlers (read API cho client 3D) + service layer       |
+| DB              | PostgreSQL (Neon) + Prisma ORM                                                            |
 | Auth            | Tự xây (bcryptjs băm mật khẩu + jose ký session cookie JWT) — xem `ARCHITECTURE.md` mục 3 |
-| Validate        | Zod                                                                                 |
-| State 3D cục bộ | Zustand (chọn học sinh, diff tạm khi sắp xếp chỗ)                                   |
-| Test            | Vitest (unit test cho service layer: class/student/seat/group)                      |
-| Lint/Format     | ESLint, Prettier                                                                    |
-| Deploy          | Vercel                                                                              |
+| Validate        | Zod                                                                                       |
+| State 3D cục bộ | Zustand (chọn học sinh, diff tạm khi sắp xếp chỗ)                                         |
+| Test            | Vitest (unit test cho service layer: class/student/seat/group)                            |
+| Lint/Format     | ESLint, Prettier                                                                          |
+| Deploy          | Vercel                                                                                    |
 
 ## 4. Quyết định kỹ thuật tự chốt (không cần hỏi lại)
 
@@ -59,14 +59,14 @@ Theo đúng chỉ dẫn "chỉ hỏi khi thực sự cần quyết định quan 
 
 ## 6. Rủi ro & cách giảm thiểu
 
-| Rủi ro                                          | Giảm thiểu                                                                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Không có asset 3D sẵn → cảnh có thể đơn giản    | Dùng primitives + bảng màu phẳng chủ đích (phong cách low-poly thân thiện), đầu tư vào bố cục đúng-kiểu-lớp-học-VN hơn là độ chi tiết |
-| Deadline vài tuần                               | Ưu tiên Module 1-2-3-5 (chiếm phần lớn acceptance criteria) trước Module 4/6                                                          |
-| Prisma + Neon serverless connection pooling      | Dùng connection string pooled (`DATABASE_URL`) cho runtime qua driver adapter, direct connection riêng (`DIRECT_URL`) cho migration — chi tiết ở `ARCHITECTURE.md` mục 9 |
-| Tự xây hệ thống auth (không dùng thư viện)       | Giữ tối giản: chỉ Credentials-style login, không cần OAuth/MFA — rủi ro thấp hơn so với khoá vào 1 package đang beta |
-| Hiệu năng 3D trên laptop yếu                    | Giới hạn vật liệu/ánh sáng, không shadow nặng, tái sử dụng geometry, giới hạn pixelRatio                                              |
-| Capacity bàn > 1 học sinh có thể race condition | Chấp nhận rủi ro thấp (ứng dụng đơn người dùng/lớp), không over-engineer locking                                                      |
+| Rủi ro                                          | Giảm thiểu                                                                                                                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Không có asset 3D sẵn → cảnh có thể đơn giản    | Dùng primitives + bảng màu phẳng chủ đích (phong cách low-poly thân thiện), đầu tư vào bố cục đúng-kiểu-lớp-học-VN hơn là độ chi tiết                                    |
+| Deadline vài tuần                               | Ưu tiên Module 1-2-3-5 (chiếm phần lớn acceptance criteria) trước Module 4/6                                                                                             |
+| Prisma + Neon serverless connection pooling     | Dùng connection string pooled (`DATABASE_URL`) cho runtime qua driver adapter, direct connection riêng (`DIRECT_URL`) cho migration — chi tiết ở `ARCHITECTURE.md` mục 9 |
+| Tự xây hệ thống auth (không dùng thư viện)      | Giữ tối giản: chỉ Credentials-style login, không cần OAuth/MFA — rủi ro thấp hơn so với khoá vào 1 package đang beta                                                     |
+| Hiệu năng 3D trên laptop yếu                    | Giới hạn vật liệu/ánh sáng, không shadow nặng, tái sử dụng geometry, giới hạn pixelRatio                                                                                 |
+| Capacity bàn > 1 học sinh có thể race condition | Chấp nhận rủi ro thấp (ứng dụng đơn người dùng/lớp), không over-engineer locking                                                                                         |
 
 ## 7. Tiêu chí hoàn thành dự án
 

@@ -3,7 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { AppError } from "@/lib/errors";
 import { requireOwnedClass } from "@/services/class.service";
 import { distributeIntoGroups } from "@/lib/group-algorithm";
-import type { Student, StudentGroup, GroupMember } from "@/generated/prisma/client";
+import type {
+  Student,
+  StudentGroup,
+  GroupMember,
+} from "@/generated/prisma/client";
 
 export type GroupWithMembers = StudentGroup & {
   members: Array<GroupMember & { student: Student }>;
@@ -39,7 +43,10 @@ export async function shuffleGroups(
 
   const students = await prisma.student.findMany({ where: { classId } });
   if (students.length === 0) {
-    throw new AppError("BUSINESS_RULE", "Lớp học chưa có học sinh để chia nhóm");
+    throw new AppError(
+      "BUSINESS_RULE",
+      "Lớp học chưa có học sinh để chia nhóm",
+    );
   }
   if (groupCount > students.length) {
     throw new AppError(
@@ -62,7 +69,11 @@ export async function shuffleGroups(
       createdGroups.push(group);
     }
 
-    for (let groupIndex = 0; groupIndex < createdGroups.length; groupIndex += 1) {
+    for (
+      let groupIndex = 0;
+      groupIndex < createdGroups.length;
+      groupIndex += 1
+    ) {
       const group = createdGroups[groupIndex];
       const members = distributed[groupIndex];
       if (!group || !members || members.length === 0) continue;

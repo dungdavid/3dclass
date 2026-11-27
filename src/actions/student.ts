@@ -9,11 +9,7 @@ import {
 } from "@/services/student.service";
 import { requireCurrentTeacher } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 function parseStudentForm(formData: FormData) {
   return studentInputSchema.safeParse({
@@ -88,5 +84,3 @@ export async function deleteStudentAction(
   revalidatePath(`/lop-hoc/${classId}/hoc-sinh`);
   return { status: "success", message: "Đã xóa học sinh" };
 }
-
-export { initialActionState };

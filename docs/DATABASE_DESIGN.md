@@ -151,7 +151,7 @@ model GroupMember {
 
 | Thay đổi                                       | Lý do                                                                                                                                            |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Giữ `passwordHash` (bcrypt)                    | DB chuyển sang Neon (dedicated, không còn Supabase) → tự xây session, mật khẩu băm lưu trực tiếp trong bảng — đúng với gợi ý gốc của bạn          |
+| Giữ `passwordHash` (bcrypt)                    | DB chuyển sang Neon (dedicated, không còn Supabase) → tự xây session, mật khẩu băm lưu trực tiếp trong bảng — đúng với gợi ý gốc của bạn         |
 | Thêm `Teacher.avatarId`                        | Module 4 yêu cầu avatar giáo viên nam/nữ nhưng schema gốc không có trường nào cho việc này                                                       |
 | `grade` dùng enum thay vì số nguyên tự do      | Strict typing, tránh giá trị khối ngoài 6-9 lọt vào DB                                                                                           |
 | Không tạo bảng `AvatarPreset`                  | Preset là dữ liệu tĩnh, không do giáo viên tạo — lưu trong code (`src/lib/avatar-presets.ts`) để tránh một bảng DB chỉ chứa dữ liệu seed cố định |

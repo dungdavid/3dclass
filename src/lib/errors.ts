@@ -1,9 +1,5 @@
 export type AppErrorCode =
-  | "UNAUTHORIZED"
-  | "NOT_FOUND"
-  | "CONFLICT"
-  | "VALIDATION"
-  | "BUSINESS_RULE";
+  "UNAUTHORIZED" | "NOT_FOUND" | "CONFLICT" | "VALIDATION" | "BUSINESS_RULE";
 
 export class AppError extends Error {
   readonly code: AppErrorCode;

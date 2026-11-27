@@ -42,12 +42,16 @@ describe("requireOwnedClass", () => {
 
   it("throws NOT_FOUND when the class belongs to another teacher", async () => {
     findUnique.mockResolvedValue({ id: "class-1", teacherId: TEACHER_B });
-    await expect(requireOwnedClass("class-1", TEACHER_A)).rejects.toThrow(AppError);
+    await expect(requireOwnedClass("class-1", TEACHER_A)).rejects.toThrow(
+      AppError,
+    );
   });
 
   it("throws NOT_FOUND when the class does not exist", async () => {
     findUnique.mockResolvedValue(null);
-    await expect(requireOwnedClass("missing", TEACHER_A)).rejects.toThrow(AppError);
+    await expect(requireOwnedClass("missing", TEACHER_A)).rejects.toThrow(
+      AppError,
+    );
   });
 });
 

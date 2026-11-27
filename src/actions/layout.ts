@@ -5,11 +5,7 @@ import { layoutInputSchema } from "@/lib/validations/layout";
 import { updateLayout } from "@/services/layout.service";
 import { requireCurrentTeacher } from "@/lib/session";
 import { AppError } from "@/lib/errors";
-import {
-  type ActionState,
-  initialActionState,
-  zodFieldErrors,
-} from "@/lib/action-state";
+import { type ActionState, zodFieldErrors } from "@/lib/action-state";
 
 export async function updateLayoutAction(
   classId: string,
@@ -50,5 +46,3 @@ export async function updateLayoutAction(
   revalidatePath(`/lop-hoc/${classId}/cho-ngoi`);
   return { status: "success", message: "Đã cập nhật sơ đồ lớp học" };
 }
-
-export { initialActionState };

@@ -29,7 +29,11 @@ const tx = {
     },
   },
   studentSeat: {
-    deleteMany: async ({ where }: { where: { studentId: { in: string[] } } }) => {
+    deleteMany: async ({
+      where,
+    }: {
+      where: { studentId: { in: string[] } };
+    }) => {
       assignments = assignments.filter(
         (a) => !where.studentId.in.includes(a.studentId),
       );

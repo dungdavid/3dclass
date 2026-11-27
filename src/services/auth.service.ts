@@ -23,9 +23,7 @@ export async function registerTeacher(input: RegisterInput): Promise<Teacher> {
   });
 }
 
-export async function authenticateTeacher(
-  input: LoginInput,
-): Promise<Teacher> {
+export async function authenticateTeacher(input: LoginInput): Promise<Teacher> {
   const teacher = await prisma.teacher.findUnique({
     where: { email: input.email },
   });
