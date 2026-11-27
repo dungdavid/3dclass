@@ -12,7 +12,7 @@ Cập nhật lần cuối: 2026-11-27
 | 3     | Frontend chính: đăng nhập, CRUD lớp/học sinh, tìm kiếm/lọc                 | ✅ Hoàn thành   | Đã test thủ công toàn bộ luồng trong trình duyệt thật (xem bên dưới). `tsc`/lint/build/test đều sạch                                                                                                                                                        |
 | 4     | Lớp học 3D                                                                 | ✅ Hoàn thành   | Đã test trong trình duyệt thật: phòng/bàn ghế/giáo viên render đúng, camera xoay/zoom được, tùy chỉnh nhân vật giáo viên lưu DB thành công (toast xác nhận)                                                                                                 |
 | 5     | Sắp xếp chỗ ngồi                                                           | ✅ Hoàn thành   | Đã test thật bằng toạ độ camera chính xác (không phải DOM-only): chọn học sinh → gán vào bàn trống → Lưu → xác nhận bằng truy vấn DB trực tiếp (`StudentSeat` có bản ghi đúng). Thu nhỏ lưới (5→1 hàng) → xác nhận cascade tự bỏ chỗ ngồi đúng như thiết kế |
-| 6     | Chia nhóm ngẫu nhiên                                                       | ⬜ Chưa bắt đầu |                                                                                                                                                                                                                                                             |
+| 6     | Chia nhóm ngẫu nhiên                                                       | ✅ Hoàn thành   | Test thật: 3 học sinh → 2 nhóm (2/1), "Tạo lại" xáo trộn khác đi, xác nhận qua DB (`StudentGroup`/`GroupMember`) và `StudentSeat` không đổi. Input HTML `max` + validate server đều chặn số nhóm > số học sinh                                              |
 | 7     | QA tổng thể                                                                | ⬜ Chưa bắt đầu |                                                                                                                                                                                                                                                             |
 | 8     | Tài liệu + chuẩn bị deploy                                                 | ⬜ Chưa bắt đầu |                                                                                                                                                                                                                                                             |
 
@@ -29,11 +29,11 @@ Cập nhật lần cuối: 2026-11-27
 | Tùy chỉnh nhân vật học sinh                | ✅ (panel chọn preset theo giới tính; đường dẫn backend giống hệt đã verify qua giáo viên)   |
 | Sắp xếp chỗ ngồi                           | ✅ (chọn/chuyển/hoán đổi/bỏ gán trong 3D, xác nhận qua truy vấn DB trực tiếp)                |
 | Chỗ ngồi lưu vào PostgreSQL                | ✅ (bảng `StudentSeat`, xác nhận bằng script đọc DB thật, không chỉ xem UI)                  |
-| Chia nhóm ngẫu nhiên                       | ⬜                                                                                           |
-| Số lượng nhóm cân bằng                     | ⬜                                                                                           |
-| Không học sinh nào ở 2 nhóm                | ⬜                                                                                           |
-| Kết quả nhóm hiển thị trong 3D             | ⬜                                                                                           |
-| Loading/empty/error state đầy đủ           | ✅ (lớp học + học sinh; 3D/chỗ ngồi/chia nhóm chưa tới phase)                                |
+| Chia nhóm ngẫu nhiên                       | ✅ (test thật trên DB, "Tạo lại" xác nhận random mỗi lần khác nhau)                          |
+| Số lượng nhóm cân bằng                     | ✅ (thuật toán round-robin + 6 test Vitest: 40→5=8/nhóm, 38→5=7 hoặc 8)                      |
+| Không học sinh nào ở 2 nhóm                | ✅ (ràng buộc PK `GroupMember.studentId` + test Vitest)                                      |
+| Kết quả nhóm hiển thị trong 3D             | ✅ (vòng màu dưới chân nhân vật theo `groupIndex`, cùng bảng màu với danh sách 2D)           |
+| Loading/empty/error state đầy đủ           | ✅ (toàn bộ 6 module: lớp học, học sinh, 3D, chỗ ngồi, chia nhóm)                            |
 | Authorization chặn truy cập chéo giáo viên | ✅ Đã test thật: tài khoản B truy cập lớp của tài khoản A → 404 tiếng Việt, không lộ dữ liệu |
 | Có test tự động cho nghiệp vụ quan trọng   | ✅ (30 test Vitest: thuật toán chia nhóm, ownership, capacity chỗ ngồi)                      |
 | Production build thành công                | ✅                                                                                           |
@@ -56,7 +56,6 @@ Cập nhật lần cuối: 2026-11-27
 
 - **Đổi hạ tầng (sau Phase 1)**: ban đầu dùng chung Supabase project `kevanglai-dev` do giới hạn 2 project free. Theo yêu cầu của bạn, đã chuyển hẳn sang **Neon Postgres riêng** (project độc lập, không còn chung với kevanglai) và **bỏ Supabase Auth**, tự xây session (bcryptjs + jose) — xem `ARCHITECTURE.md` mục 3. Đã dọn schema `class3d` thừa trong Supabase (`kevanglai-dev`) vì không còn dùng.
 - `DIRECT_URL`: hostname "direct" (bỏ "-pooler") của Neon không reachable từ môi trường phát triển hiện tại — đã xác nhận dùng chung connection string pooled cho cả `DATABASE_URL` và `DIRECT_URL` hoạt động tốt (migration đã chạy thật thành công).
-- UI cho chia nhóm (Phase 6) chưa làm — logic backend đã có và đã test (mục trước).
 - **Phase 4**: camera ban đầu đặt ngoài tường (lỗi vị trí, không phải lỗi render) — đã sửa, xem `ARCHITECTURE.md` mục 4.
 - **Phase 5**: phát hiện và sửa 1 lỗi thật khi test — khoảng trống giữa chân bàn/ghế không có hình khối nào để tia raycast trúng, click vào giữa bàn trống sẽ không chọn được gì (`onPointerMissed` xử lý nhầm thành "bỏ chọn"). Đã thêm 1 mesh vô hình (`opacity: 0`) phủ cả bàn+ghế làm vùng click. Đã verify toàn bộ luồng bằng toạ độ camera tính chính xác qua ma trận `projectionMatrix`/`matrixWorldInverse` (không chỉ click DOM) kết hợp đọc DB trực tiếp sau mỗi bước — xác nhận chọn, chuyển vào bàn trống, lưu, và cascade khi thu nhỏ lưới đều đúng.
 - `THREE.Clock: This module has been deprecated` — warning vô hại từ nội bộ `@react-three/fiber`/`three` (bản 9.8.2 / 0.187.0), không phải code của mình gọi, không ảnh hưởng render.

@@ -17,25 +17,10 @@ import {
 } from "@/lib/avatar-presets";
 import { setStudentAvatarAction } from "@/actions/avatar";
 import { GENDER_LABELS } from "@/lib/labels";
+import { groupColor } from "@/lib/group-colors";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { SceneData } from "./types";
-
-const GROUP_COLORS = [
-  "#2458c4",
-  "#1f8a4c",
-  "#c0392b",
-  "#d63384",
-  "#6f42c1",
-  "#20a39e",
-  "#e08e0b",
-  "#495057",
-];
-
-function groupColor(groupIndex: number | null): string | null {
-  if (groupIndex === null) return null;
-  return GROUP_COLORS[groupIndex % GROUP_COLORS.length] ?? null;
-}
 
 type ClassroomExplorerProps = {
   sceneData: SceneData;
