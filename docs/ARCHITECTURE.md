@@ -60,13 +60,17 @@ Server Actions và Route Handlers là lớp mỏng: validate input bằng Zod �
 
 ## 5. Sắp xếp chỗ ngồi — luồng tương tác
 
-1. Trang "Sắp xếp chỗ ngồi" render cảnh 3D ở chế độ chỉnh sửa (`editable=true`).
-2. Click học sinh A → chọn (lưu `selectedStudentId` trong Zustand, chỉ ở client, chưa đụng DB).
-3. Click học sinh B hoặc một bàn còn trống → tính toán thay đổi (move hoặc swap) và lưu vào **pending diff** cục bộ (không gọi server ngay) → cảnh 3D re-render theo diff tạm để giáo viên thấy trước kết quả.
-4. Nút **Lưu**: gửi diff lên Server Action `commitSeatChanges`, chạy trong `prisma.$transaction`, kiểm tra lại capacity + cross-class ngay trong transaction trước khi ghi, rồi revalidate dữ liệu.
-5. Nút **Hủy**: xóa pending diff, scene load lại từ dữ liệu server (props gốc).
+`SeatingEditor.tsx` là component 3D riêng cho trang này (không dùng chung `ClassroomExplorer` của mục 4, vì 2 trang có logic tương tác khác hẳn nhau — tách riêng cho đúng tinh thần "mỗi component một việc rõ ràng"):
+
+1. Click học sinh A → chọn (`selectedId` lưu bằng `useState` cục bộ trong `SeatingEditor`, chỉ ở client, chưa đụng DB).
+2. Click học sinh B → hoán đổi chỗ giữa A và B trong **pending diff** cục bộ (`Record<studentId, seatId | null>`, khởi tạo từ dữ liệu server). Click một bàn còn trống (kiểm tra capacity theo pending diff) → chuyển A vào đó. Mọi thao tác chỉ cập nhật state cục bộ, cảnh 3D re-render theo diff tạm để giáo viên thấy trước kết quả — chưa gọi server.
+3. Nút **Lưu**: chỉ gửi những học sinh có `seatId` thay đổi so với dữ liệu gốc lên Server Action `commitSeatChangesAction`, chạy trong `prisma.$transaction` (kiểm tra lại capacity + cross-class ngay trong transaction trước khi ghi), rồi `revalidatePath`.
+4. Sau khi lưu thành công, Server Component (trang) nhận dữ liệu mới → truyền `key={assignmentSignature}` (chuỗi nối `studentId:seatId` của toàn lớp) xuống `SeatingEditorLoader` → key đổi khiến React **remount** `SeatingEditor`, tự động reset pending diff về đúng dữ liệu mới mà không cần `useEffect`/ref đồng bộ state (tránh đúng 2 rule ESLint chặt đã nêu ở mục 10).
+5. Nút **Hủy**: reset pending diff về dữ liệu gốc (không remount, không gọi server).
 
 Cách này đồng bộ 3 nơi (DB, danh sách học sinh, 3D) vì cả 3 đều đọc từ cùng một nguồn dữ liệu sau khi `commit` — không có state trùng lặp lưu riêng ở nhiều chỗ.
+
+**Lỗi thật phát hiện khi test**: giữa chân bàn và chân ghế (xem `StudentDesk.tsx`) có nhiều khoảng trống không có mesh nào — tia raycast của React Three Fiber click vào giữa bàn trống sẽ không trúng gì, rơi vào `onPointerMissed` (xử lý thành "bỏ chọn" thay vì "chuyển vào bàn này"). Đã sửa bằng cách thêm 1 `mesh` vô hình (`meshBasicMaterial transparent opacity={0}`) kích thước phủ cả bàn+ghế làm vùng click, gắn `onClick` ở `<group>` bao ngoài mỗi seat. Bài học: với UI click dựa trên raycasting, luôn cần vùng hit-area đủ lớn, không dựa vào việc "trúng đúng hình khối nhìn thấy được".
 
 ## 6. Avatar preset (Module 4)
 
@@ -94,31 +98,31 @@ src/
   app/
     (auth)/dang-nhap/  (auth)/dang-ky/
     (dashboard)/
-      lop-hoc/page.tsx
-      lop-hoc/[classId]/page.tsx
+      layout.tsx                           # fetch teacher, DashboardNav
+      lop-hoc/page.tsx                     # danh sách lớp
+      lop-hoc/[classId]/layout.tsx         # ownership check 1 lần + header + ClassTabs
+      lop-hoc/[classId]/page.tsx           # tab Tổng quan
       lop-hoc/[classId]/hoc-sinh/page.tsx
       lop-hoc/[classId]/3d/page.tsx
       lop-hoc/[classId]/cho-ngoi/page.tsx
       lop-hoc/[classId]/chia-nhom/page.tsx
-      layout.tsx
-    api/
-      classes/[classId]/scene/route.ts   # GET, data cho 3D client fetch
+    not-found.tsx    # 404 tiếng Việt (mặc định của Next.js là tiếng Anh)
     layout.tsx
+  proxy.ts          # Next.js 16: thay cho middleware.ts (xem mục 9) — đặt trong src/ vì dùng --src-dir
   actions/        # auth.ts, class.ts, student.ts, layout.ts, seat.ts, group.ts, avatar.ts
-  services/       # business logic — xem mục 2
+  services/       # business logic — xem mục 2 (+ *.test.ts cho class/student/seat/group)
   components/
     ui/           # shadcn
-    classroom/    # bảng, form, dialog quản lý lớp/học sinh (2D)
-    scene3d/      # toàn bộ Three.js/R3F — xem mục 4
+    auth/         # LoginForm, RegisterForm
+    layout/       # DashboardNav, ClassTabs
+    classroom/    # dialog/form quản lý lớp, học sinh, layout, avatar giáo viên (2D)
+    scene3d/      # Three.js/R3F — xem mục 4; ClassroomExplorer (xem) và SeatingEditor (sửa)
+                  # là 2 component Canvas riêng biệt, mỗi cái 1 Loader.tsx để gọi
+                  # next/dynamic({ssr:false}) (bắt buộc nằm trong Client Component)
   lib/
-    prisma.ts
-    session.ts      # hashPassword/verifyPassword/createSession/destroySession/getCurrentTeacher
-    avatar-presets.ts
+    prisma.ts, session.ts, errors.ts, action-state.ts, labels.ts
+    avatar-presets.ts, group-algorithm.ts (+ test)
     validations/    # zod schemas theo domain
-  store/
-    seat-editor.store.ts   # Zustand: selection + pending diff
-  types/
-proxy.ts          # Next.js 16: thay cho middleware.ts (xem mục 9)
 .env.example
 ```
 
