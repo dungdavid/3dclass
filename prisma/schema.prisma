@@ -1,7 +1,4 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Class3D — xem docs/DATABASE_DESIGN.md để biết lý do thiết kế từng bảng/ràng buộc.
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +7,117 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum Grade {
+  GRADE_6
+  GRADE_7
+  GRADE_8
+  GRADE_9
+}
+
+model Teacher {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  avatarId     String   @default("teacher_male")
+  classes      Class[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Class {
+  id          String           @id @default(cuid())
+  teacherId   String
+  teacher     Teacher          @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  name        String
+  grade       Grade
+  schoolYear  String
+  description String?
+  students    Student[]
+  layout      ClassroomLayout?
+  groups      StudentGroup[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([teacherId])
+}
+
+model Student {
+  id          String       @id @default(cuid())
+  classId     String
+  class       Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  fullName    String
+  gender      Gender
+  avatarId    String       @default("male_1")
+  seat        StudentSeat?
+  groupMember GroupMember?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([classId])
+  @@index([classId, gender])
+}
+
+model ClassroomLayout {
+  id              String   @id @default(cuid())
+  classId         String   @unique
+  class           Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  rows            Int      @default(5)
+  columns         Int      @default(4)
+  defaultCapacity Int      @default(2)
+  configuration   Json?
+  seats           Seat[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Seat {
+  id          String          @id @default(cuid())
+  layoutId    String
+  layout      ClassroomLayout @relation(fields: [layoutId], references: [id], onDelete: Cascade)
+  row         Int
+  column      Int
+  capacity    Int             @default(2)
+  assignments StudentSeat[]
+  createdAt   DateTime        @default(now())
+
+  @@unique([layoutId, row, column])
+}
+
+model StudentSeat {
+  studentId  String   @id
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  seatId     String
+  seat       Seat     @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  assignedAt DateTime @default(now())
+
+  @@index([seatId])
+}
+
+model StudentGroup {
+  id         String        @id @default(cuid())
+  classId    String
+  class      Class         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  name       String
+  groupIndex Int
+  members    GroupMember[]
+  createdAt  DateTime      @default(now())
+
+  @@unique([classId, groupIndex])
+}
+
+model GroupMember {
+  studentId String       @id
+  student   Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     StudentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
 }

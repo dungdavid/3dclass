@@ -2,21 +2,21 @@
 
 ## 1. Tổng quan
 
-Next.js App Router monolith (frontend + backend trong một app), triển khai trên Vercel. Dữ liệu và xác thực trên Supabase (PostgreSQL + Auth). Lớp học 3D dựng bằng React Three Fiber, hoàn toàn tách khỏi UI 2D thông thường.
+Next.js App Router monolith (frontend + backend trong một app), triển khai trên Vercel. Dữ liệu trên **Neon Postgres** (project riêng cho Class3D). Xác thực tự xây dựng (không dùng Supabase/Auth.js — xem mục 3). Lớp học 3D dựng bằng React Three Fiber, hoàn toàn tách khỏi UI 2D thông thường.
 
 ```
 Browser
   │
-  ├─ Server Components (RSC) ──► Prisma ──► Supabase Postgres
+  ├─ Server Components (RSC) ──► Prisma ──► Neon Postgres
   │     (đọc dữ liệu, render trang)
   │
   ├─ Server Actions ──► Zod validate ──► Service layer ──► Prisma (transaction khi cần)
-  │     (mọi mutation: tạo/sửa/xóa lớp, học sinh, chỗ ngồi, nhóm, avatar)
+  │     (mọi mutation: tạo/sửa/xóa lớp, học sinh, chỗ ngồi, nhóm, avatar, đăng nhập/đăng ký)
   │
   ├─ Route Handlers (GET only) ──► Service layer (read-only)
   │     (dữ liệu JSON cho Client Component 3D fetch sau khi mount)
   │
-  └─ Supabase Auth (@supabase/ssr) ──► cookie session ──► middleware bảo vệ route
+  └─ Session cookie tự ký (jose) ──► proxy.ts đọc + verify ──► bảo vệ route (dashboard)
 ```
 
 **Nguyên tắc phân chia**: Server Actions xử lý **mutation** (có side effect), Route Handlers chỉ dùng cho **read** mà Client Component 3D cần fetch độc lập (ví dụ khi người dùng tương tác trong canvas mà không reload trang). Không bao giờ gọi Prisma trực tiếp từ Client Component hay từ bất kỳ đoạn code chạy trong browser.
@@ -25,6 +25,7 @@ Browser
 
 Toàn bộ nghiệp vụ nằm trong `src/services/`, không viết trực tiếp trong component hay trong action:
 
+- `auth.service.ts` — đăng ký (hash mật khẩu, tạo `Teacher`), đăng nhập (verify mật khẩu, tạo session).
 - `class.service.ts` — CRUD lớp, kiểm tra quyền sở hữu.
 - `student.service.ts` — CRUD học sinh, tìm kiếm, lọc giới tính, kiểm tra học sinh thuộc đúng lớp của giáo viên.
 - `layout.service.ts` — tạo/sửa cấu hình lưới lớp học (rows/columns/capacity/gaps), sinh `Seat`.
@@ -34,11 +35,17 @@ Toàn bộ nghiệp vụ nằm trong `src/services/`, không viết trực tiế
 
 Server Actions và Route Handlers là lớp mỏng: validate input bằng Zod → lấy `teacherId` từ session (không bao giờ tin `teacherId` do client gửi) → gọi service → trả kết quả. Service layer là nơi duy nhất chứa quy tắc nghiệp vụ, nên test được độc lập (unit test bằng Vitest, mock Prisma client).
 
-## 3. Xác thực & phân quyền
+## 3. Xác thực & phân quyền (tự xây dựng, không dùng Supabase/Auth.js)
 
-- Supabase Auth quản lý đăng nhập/đăng ký (email + password). `Teacher.id` trong Prisma = `auth.users.id` của Supabase (uuid), tạo đồng thời khi đăng ký thành công (nếu tạo `Teacher` thất bại, xóa lại user vừa tạo ở Supabase Auth để tránh rác — compensating action).
-- `proxy.ts` ở root (Next.js 16 đổi tên từ `middleware.ts` → `proxy.ts`, hàm `middleware()` → `proxy()`) chặn mọi route trong nhóm `(dashboard)` khi chưa đăng nhập, redirect `/dang-nhap`.
-- **Không dùng Supabase RLS** cho các bảng nghiệp vụ: vì toàn bộ truy cập đi qua Prisma ở server (không có client gọi trực tiếp Supabase REST/Realtime vào các bảng này), kiểm tra quyền sở hữu thực hiện ở service layer bằng cách luôn `WHERE teacherId = currentTeacherId` hoặc join qua `classId` → `teacherId`. Mọi service function nhận `teacherId` lấy từ session, không nhận từ input của client.
+**Vì sao không dùng Auth.js (NextAuth)**: phiên bản tương thích App Router (`next-auth@5`) vẫn đang ở tag `beta` (5.0.0-beta.32) sau nhiều năm — không phù hợp tiêu chí "stable, mutually compatible versions". Dự án cũng không còn dùng Supabase (đã chuyển DB sang Neon theo yêu cầu của bạn), nên không có Supabase Auth đi kèm nữa. Một hệ thống session tự viết, dựa hoàn toàn trên các thư viện ổn định (`bcryptjs`, `jose`), đơn giản hơn, dễ giải trình trong báo cáo KHKT, và không bị khoá vào API của một package đang beta.
+
+**Cách hoạt động**:
+
+- Mật khẩu băm bằng `bcryptjs`, lưu ở `Teacher.passwordHash` (không bao giờ lưu plaintext, không log).
+- Đăng nhập thành công → ký một JWT (thư viện `jose`, thuật toán HS256, secret từ biến môi trường `AUTH_SECRET`) chứa `{ sub: teacherId }`, hạn 30 ngày → set vào cookie `class3d_session` (`httpOnly`, `secure` khi production, `sameSite: lax`).
+- `src/lib/session.ts` cung cấp: `hashPassword`, `verifyPassword`, `createSession(teacherId)` (ký + set cookie), `destroySession()` (xoá cookie), `getCurrentTeacher()` (đọc cookie → verify JWT → `prisma.teacher.findUnique` → trả về `Teacher` hoặc `null`, dùng trong Server Component/Server Action).
+- `proxy.ts` ở root (Next.js 16 đổi tên từ `middleware.ts` → `proxy.ts`, hàm `middleware()` → `proxy()`) chỉ **kiểm tra sự tồn tại + verify chữ ký** của cookie (dùng `jose` — chạy được trên Edge runtime vì dùng Web Crypto, không như `jsonwebtoken`) để quyết định redirect `/dang-nhap` hay cho qua; không query DB ở đây (giữ proxy nhẹ).
+- Phân quyền dữ liệu: kiểm tra quyền sở hữu thực hiện ở service layer bằng cách luôn `WHERE teacherId = currentTeacherId` hoặc join qua `classId` → `teacherId`. Mọi service function nhận `teacherId` lấy từ session (`getCurrentTeacher()`), không bao giờ nhận từ input của client.
 - Helper `requireOwnedClass(classId, teacherId)` dùng chung ở mọi service cần thao tác trong một lớp cụ thể — ném lỗi nghiệp vụ nếu lớp không tồn tại hoặc không thuộc giáo viên đó (trả về như "không tìm thấy", không lộ thông tin lớp của người khác).
 
 ## 4. Kiến trúc 3D
@@ -96,42 +103,41 @@ src/
     api/
       classes/[classId]/scene/route.ts   # GET, data cho 3D client fetch
     layout.tsx
-  actions/        # class.ts, student.ts, layout.ts, seat.ts, group.ts, avatar.ts
+  actions/        # auth.ts, class.ts, student.ts, layout.ts, seat.ts, group.ts, avatar.ts
   services/       # business logic — xem mục 2
   components/
     ui/           # shadcn
     classroom/    # bảng, form, dialog quản lý lớp/học sinh (2D)
     scene3d/      # toàn bộ Three.js/R3F — xem mục 4
   lib/
-    supabase/server.ts, client.ts
     prisma.ts
-    session.ts     # getCurrentTeacher(), requireOwnedClass()
+    session.ts      # hashPassword/verifyPassword/createSession/destroySession/getCurrentTeacher
     avatar-presets.ts
     validations/    # zod schemas theo domain
   store/
     seat-editor.store.ts   # Zustand: selection + pending diff
   types/
-proxy.ts          # Next.js 16: thay cho middleware.ts (xem mục 10)
+proxy.ts          # Next.js 16: thay cho middleware.ts (xem mục 9)
 .env.example
 ```
-
-## 10. Ghi chú Next.js 16 (framework vừa cài khác đáng kể so với kiến thức huấn luyện)
-
-`create-next-app@latest` đã cài **Next.js 16.4.6**, có vài thay đổi phải lưu ý khi code:
-
-- **`middleware.ts` → `proxy.ts`**: tên file và tên hàm export đổi thành `proxy()`. Dùng cho bảo vệ route ở mục 3.
-- **Cache Components bật mặc định** (`cacheComponents: true` trong `next.config.ts` do scaffold tạo ra) — biến Server Component thành prerender-tĩnh-theo-mặc-định, chỉ phần trong `<Suspense>`/dùng `connection()` mới chạy động. Vì Class3D là dashboard đăng nhập, gần như mọi trang đều đọc session + dữ liệu riêng của giáo viên → không có "phần tĩnh" nào đáng kể để tận dụng. **Đã tắt `cacheComponents` trong `next.config.ts`**, dùng mô hình "dynamic by default" quen thuộc (route nào cần cache sẽ tự khai báo sau, không cần ngay trong scope này).
-- `params`/`searchParams` trong page/layout/route handler vẫn là `Promise`, luôn phải `await`.
-- `cookies()`/`headers()` vẫn là async, phải `await` — quan trọng vì `@supabase/ssr` đọc/ghi cookie qua các API này.
-
-**Ghi chú Prisma 7** (cài cùng lúc, version 7.10.1): datasource URL không còn khai báo trong `schema.prisma` mà chuyển vào `prisma7.config.ts` (`prisma init` tự đặt tên file có số phiên bản). File config này chỉ phục vụ **CLI** (`migrate`, `db pull`...); `PrismaClient` lúc runtime lấy connection string riêng qua driver adapter (`@prisma/adapter-pg`) trong `src/lib/prisma.ts`, không đọc từ file config đó. Type `Datasource` của bản 7.10.1 chỉ có trường `url` (không có `directUrl`), nên: `prisma7.config.ts.datasource.url` = connection **trực tiếp** (`DIRECT_URL`, port 5432 — migrate cần giữ 1 session), còn `src/lib/prisma.ts` dùng connection **pooled** (`DATABASE_URL`, port 6543) cho app lúc chạy.
 
 ## 8. UI states & error handling
 
 Mọi trang tải dữ liệu bắt buộc có 4 trạng thái: loading (`loading.tsx` hoặc skeleton), success, empty (ví dụ "Chưa có lớp học nào — tạo lớp đầu tiên"), error (`error.tsx` + thông báo tiếng Việt, không lộ chi tiết kỹ thuật). Mọi form bắt buộc: validate required/invalid (Zod + hiển thị lỗi theo field), trạng thái submitting (disable nút + spinner), thông báo thành công/thất bại (toast shadcn).
 
-## 9. Điều chỉnh so với schema phác thảo của bạn
+## 9. Ghi chú framework (các bản cài thực tế khác đáng kể so với kiến thức huấn luyện)
+
+`create-next-app@latest` đã cài **Next.js 16.4.6** — đã đọc `node_modules/next/dist/docs/` trước khi code vì framework này có breaking changes so với Next 14/15:
+
+- **`middleware.ts` → `proxy.ts`**: tên file và tên hàm export đổi thành `proxy()`. Dùng cho bảo vệ route ở mục 3.
+- **Cache Components bật mặc định** (`cacheComponents: true` trong `next.config.ts` do scaffold tạo ra) — biến Server Component thành prerender-tĩnh-theo-mặc-định, chỉ phần trong `<Suspense>`/dùng `connection()` mới chạy động. Vì Class3D là dashboard đăng nhập, gần như mọi trang đều đọc session + dữ liệu riêng của giáo viên → không có "phần tĩnh" nào đáng kể để tận dụng. **Đã tắt `cacheComponents` trong `next.config.ts`**, dùng mô hình "dynamic by default" quen thuộc.
+- `params`/`searchParams` trong page/layout/route handler vẫn là `Promise`, luôn phải `await`.
+- `cookies()`/`headers()` vẫn là async, phải `await` — quan trọng vì session tự xây dựng đọc/ghi cookie qua các API này.
+
+**Prisma 7.10.1**: datasource URL không còn khai báo trong `schema.prisma` mà chuyển vào `prisma7.config.ts` (`prisma init` tự đặt tên file có số phiên bản). File config này chỉ phục vụ **CLI** (`migrate`, `db pull`...); `PrismaClient` lúc runtime lấy connection string riêng qua driver adapter (`@prisma/adapter-pg`) trong `src/lib/prisma.ts`, không đọc từ file config đó. Type `Datasource` của bản 7.10.1 chỉ có trường `url` (không có `directUrl`), nên: `prisma7.config.ts.datasource.url` = connection **trực tiếp** (`DIRECT_URL` — migrate cần giữ 1 session), còn `src/lib/prisma.ts` dùng connection **pooled** (`DATABASE_URL`) cho app lúc chạy.
+
+## 10. Điều chỉnh so với schema phác thảo của bạn
 
 - Thêm `Teacher.avatarId`: schema phác thảo bạn gửi không có trường avatar cho giáo viên, nhưng Module 4 yêu cầu "giáo viên nam/nữ preset" — cần một nơi lưu lựa chọn này.
-- Bỏ `passwordHash`: vì dùng Supabase Auth, Supabase tự quản lý mật khẩu; `Teacher.id` chính là tham chiếu đến provider xác thực (đúng với gợi ý "passwordHash **or** authentication provider reference" trong schema của bạn).
+- Dùng `passwordHash` (đúng như gợi ý gốc của bạn): sau khi chuyển DB sang Neon và bỏ Supabase, không còn provider xác thực ngoài nào để tham chiếu — mật khẩu băm bằng `bcryptjs`, lưu trực tiếp ở `Teacher.passwordHash`.
 - Chi tiết đầy đủ và lý do từng bảng: xem `DATABASE_DESIGN.md`.

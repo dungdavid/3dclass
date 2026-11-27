@@ -23,8 +23,8 @@ Xây dựng Class3D: hệ thống quản lý lớp học cho giáo viên THCS Vi
 | UI              | Tailwind CSS + shadcn/ui                                                            |
 | 3D              | React Three Fiber + Three.js + Drei                                                 |
 | Backend logic   | Server Actions (mutation) + Route Handlers (read API cho client 3D) + service layer |
-| DB              | PostgreSQL (Supabase) + Prisma ORM                                                  |
-| Auth            | Supabase Auth (email/password) qua `@supabase/ssr`                                  |
+| DB              | PostgreSQL (Neon) + Prisma ORM                                                      |
+| Auth            | Tự xây (bcryptjs băm mật khẩu + jose ký session cookie JWT) — xem `ARCHITECTURE.md` mục 3 |
 | Validate        | Zod                                                                                 |
 | State 3D cục bộ | Zustand (chọn học sinh, diff tạm khi sắp xếp chỗ)                                   |
 | Test            | Vitest (unit test cho service layer: class/student/seat/group)                      |
@@ -35,7 +35,7 @@ Xây dựng Class3D: hệ thống quản lý lớp học cho giáo viên THCS Vi
 
 Theo đúng chỉ dẫn "chỉ hỏi khi thực sự cần quyết định quan trọng", các điểm sau đã được quyết định và ghi lý do trong `ARCHITECTURE.md` / `DATABASE_DESIGN.md`:
 
-- Dùng Supabase Auth thay Auth.js (đã thống nhất ở bước brainstorm trước).
+- DB chuyển từ Supabase sang Neon (dedicated, theo yêu cầu của bạn) → không còn Supabase Auth đi kèm. Thay vì cài `next-auth` (Auth.js, bản App Router vẫn đang `beta` sau nhiều năm — không đạt tiêu chí "stable"), tự xây session bằng `bcryptjs` + `jose` — xem lý do đầy đủ ở `ARCHITECTURE.md` mục 3.
 - Avatar là **preset dựng sẵn** lưu dưới dạng catalog trong code (không tạo bảng DB riêng), `Student.avatarId` / `Teacher.avatarId` chỉ lưu khóa tham chiếu.
 - Tương tác sắp xếp chỗ ngồi trong 3D: **click chọn → click mục tiêu để chuyển/hoán đổi**, không kéo-thả tự do trong không gian 3D (raycast-drag dễ vỡ, khó kiểm thử trong thời gian gấp). Đây là cách diễn giải "drag-and-drop where practical" phù hợp với web 3D.
 - Sức chứa bàn (capacity > 1) được kiểm tra ở service layer trong transaction, không cần `SELECT FOR UPDATE` vì ứng dụng chỉ có 1 giáo viên chỉnh sửa lớp của mình tại một thời điểm.
@@ -63,7 +63,8 @@ Theo đúng chỉ dẫn "chỉ hỏi khi thực sự cần quyết định quan 
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Không có asset 3D sẵn → cảnh có thể đơn giản    | Dùng primitives + bảng màu phẳng chủ đích (phong cách low-poly thân thiện), đầu tư vào bố cục đúng-kiểu-lớp-học-VN hơn là độ chi tiết |
 | Deadline vài tuần                               | Ưu tiên Module 1-2-3-5 (chiếm phần lớn acceptance criteria) trước Module 4/6                                                          |
-| Prisma + Supabase serverless connection pooling | Dùng connection string pooled (`pgbouncer=true`, `DATABASE_URL`) cho runtime qua driver adapter, direct connection riêng (`DIRECT_URL`) cho migration — chi tiết ở `ARCHITECTURE.md` mục 10 |
+| Prisma + Neon serverless connection pooling      | Dùng connection string pooled (`DATABASE_URL`) cho runtime qua driver adapter, direct connection riêng (`DIRECT_URL`) cho migration — chi tiết ở `ARCHITECTURE.md` mục 9 |
+| Tự xây hệ thống auth (không dùng thư viện)       | Giữ tối giản: chỉ Credentials-style login, không cần OAuth/MFA — rủi ro thấp hơn so với khoá vào 1 package đang beta |
 | Hiệu năng 3D trên laptop yếu                    | Giới hạn vật liệu/ánh sáng, không shadow nặng, tái sử dụng geometry, giới hạn pixelRatio                                              |
 | Capacity bàn > 1 học sinh có thể race condition | Chấp nhận rủi ro thấp (ứng dụng đơn người dùng/lớp), không over-engineer locking                                                      |
 
