@@ -20,20 +20,21 @@ async function hasValidSession(request: NextRequest): Promise<boolean> {
   }
 }
 
+// Chỉ chặn truy cập trái phép vào route riêng tư ở đây (kiểm tra JWT, nhẹ,
+// chạy trên Edge). Không redirect "đã đăng nhập thì rời khỏi trang khách"
+// ở tầng này: chữ ký JWT còn hợp lệ không đảm bảo giáo viên đó còn tồn tại
+// trong DB (ví dụ tài khoản vừa bị xóa) — nếu làm vậy, một cookie còn hợp lệ
+// chữ ký nhưng trỏ tới giáo viên đã xóa sẽ tạo vòng lặp redirect vô hạn giữa
+// proxy (nói "đã đăng nhập") và layout (tra DB, trả về chưa đăng nhập).
+// Logic "đã đăng nhập thì chuyển sang /lop-hoc" do chính trang (auth) tự
+// kiểm tra qua getCurrentTeacher() (có tra DB) — xem dang-nhap/dang-ky page.tsx.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isPublic = PUBLIC_PATHS.includes(pathname);
   const authenticated = await hasValidSession(request);
 
   if (!isPublic && !authenticated) {
-    const loginUrl = new URL("/dang-nhap", request.url);
-    return NextResponse.redirect(loginUrl);
-  }
-
-  const isGuestOnlyPath =
-    pathname === "/" || pathname === "/dang-nhap" || pathname === "/dang-ky";
-  if (isGuestOnlyPath && authenticated) {
-    return NextResponse.redirect(new URL("/lop-hoc", request.url));
+    return NextResponse.redirect(new URL("/dang-nhap", request.url));
   }
 
   return NextResponse.next();
