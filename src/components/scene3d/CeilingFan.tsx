@@ -29,14 +29,12 @@ export function CeilingFan({ position }: CeilingFanProps) {
       </mesh>
       <group ref={bladesRef}>
         {[0, 1, 2].map((index) => (
-          <mesh
-            key={index}
-            rotation={[0, (index * Math.PI * 2) / 3, 0]}
-            position={[0.3, 0, 0]}
-          >
-            <boxGeometry args={[0.6, 0.015, 0.12]} />
-            <meshStandardMaterial color="#8a8a8a" />
-          </mesh>
+          <group key={index} rotation={[0, (index * Math.PI * 2) / 3, 0]}>
+            <mesh position={[0.3, 0, 0]}>
+              <boxGeometry args={[0.6, 0.015, 0.12]} />
+              <meshStandardMaterial color="#8a8a8a" />
+            </mesh>
+          </group>
         ))}
       </group>
     </group>
