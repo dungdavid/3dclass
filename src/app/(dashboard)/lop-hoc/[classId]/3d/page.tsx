@@ -24,7 +24,9 @@ export default async function Classroom3DPage(
 
   const sceneData: SceneData = {
     classId,
+    teacherName: teacher.fullName,
     teacherAvatarId: teacher.avatarId,
+    teacherOutfitColor: teacher.outfitColor,
     rows: layout.rows,
     columns: layout.columns,
     seats: layout.seats.map((seat) => ({
@@ -38,6 +40,7 @@ export default async function Classroom3DPage(
       fullName: student.fullName,
       gender: student.gender,
       avatarId: student.avatarId,
+      outfitColor: student.outfitColor,
       seatId: seatByStudentId.get(student.id) ?? null,
       groupIndex: null,
     })),

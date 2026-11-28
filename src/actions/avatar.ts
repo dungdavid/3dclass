@@ -15,6 +15,7 @@ export async function setStudentAvatarAction(
 ): Promise<ActionState> {
   const parsed = avatarInputSchema.safeParse({
     avatarId: formData.get("avatarId"),
+    outfitColor: formData.get("outfitColor") ?? undefined,
   });
   if (!parsed.success) {
     return { status: "error", fieldErrors: zodFieldErrors(parsed.error) };
@@ -22,7 +23,12 @@ export async function setStudentAvatarAction(
 
   try {
     const teacher = await requireCurrentTeacher();
-    await setStudentAvatar(studentId, teacher.id, parsed.data.avatarId);
+    await setStudentAvatar(
+      studentId,
+      teacher.id,
+      parsed.data.avatarId,
+      parsed.data.outfitColor,
+    );
   } catch (error) {
     if (error instanceof AppError) {
       return { status: "error", message: error.message };
@@ -40,6 +46,7 @@ export async function setTeacherAvatarAction(
 ): Promise<ActionState> {
   const parsed = avatarInputSchema.safeParse({
     avatarId: formData.get("avatarId"),
+    outfitColor: formData.get("outfitColor") ?? undefined,
   });
   if (!parsed.success) {
     return { status: "error", fieldErrors: zodFieldErrors(parsed.error) };
@@ -47,7 +54,11 @@ export async function setTeacherAvatarAction(
 
   try {
     const teacher = await requireCurrentTeacher();
-    await setTeacherAvatar(teacher.id, parsed.data.avatarId);
+    await setTeacherAvatar(
+      teacher.id,
+      parsed.data.avatarId,
+      parsed.data.outfitColor,
+    );
   } catch (error) {
     if (error instanceof AppError) {
       return { status: "error", message: error.message };

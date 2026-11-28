@@ -18,6 +18,7 @@ export default async function DashboardLayout({
       <DashboardNav
         teacherName={teacher.fullName}
         teacherAvatarId={teacher.avatarId}
+        teacherOutfitColor={teacher.outfitColor}
       />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         {children}

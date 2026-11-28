@@ -5,6 +5,7 @@ export type SceneStudent = {
   fullName: string;
   gender: Gender;
   avatarId: string;
+  outfitColor: string | null;
   seatId: string | null;
   groupIndex: number | null;
 };
@@ -18,7 +19,9 @@ export type SceneSeat = {
 
 export type SceneData = {
   classId: string;
+  teacherName: string;
   teacherAvatarId: string;
+  teacherOutfitColor: string | null;
   rows: number;
   columns: number;
   seats: SceneSeat[];

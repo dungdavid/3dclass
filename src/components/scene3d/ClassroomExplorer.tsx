@@ -19,6 +19,7 @@ import { setStudentAvatarAction } from "@/actions/avatar";
 import { GENDER_LABELS } from "@/lib/labels";
 import { groupColor } from "@/lib/group-colors";
 import { Button } from "@/components/ui/button";
+import { ColorSwatchPicker } from "@/components/classroom/color-swatch-picker";
 import { toast } from "sonner";
 import type { SceneData } from "./types";
 
@@ -61,11 +62,12 @@ export function ClassroomExplorer({
   const teacherPreset =
     findAvatarPreset(sceneData.teacherAvatarId) ?? AVATAR_PRESETS[6];
 
-  function handleSelectAvatar(avatarId: string) {
+  function submitAvatarChange(avatarId: string, outfitColor?: string) {
     if (!selectedStudent) return;
     startTransition(async () => {
       const formData = new FormData();
       formData.set("avatarId", avatarId);
+      if (outfitColor !== undefined) formData.set("outfitColor", outfitColor);
       const result = await setStudentAvatarAction(
         sceneData.classId,
         selectedStudent.id,
@@ -78,6 +80,20 @@ export function ClassroomExplorer({
         toast.success("Đã cập nhật nhân vật");
       }
     });
+  }
+
+  function handleSelectAvatar(avatarId: string) {
+    submitAvatarChange(avatarId);
+  }
+
+  function handleSelectColor(color: string) {
+    if (!selectedStudent) return;
+    submitAvatarChange(selectedStudent.avatarId, color);
+  }
+
+  function handleResetColor() {
+    if (!selectedStudent) return;
+    submitAvatarChange(selectedStudent.avatarId, "");
   }
 
   return (
@@ -103,7 +119,11 @@ export function ClassroomExplorer({
           <FrontArea />
           {teacherPreset && (
             <group position={[0, 0, 1.1]} rotation={[0, Math.PI, 0]}>
-              <PersonFigure preset={teacherPreset} />
+              <PersonFigure
+                preset={teacherPreset}
+                name={sceneData.teacherName}
+                outfitColor={sceneData.teacherOutfitColor}
+              />
             </group>
           )}
 
@@ -139,6 +159,8 @@ export function ClassroomExplorer({
                     >
                       <PersonFigure
                         preset={preset}
+                        name={student.fullName}
+                        outfitColor={student.outfitColor}
                         selected={student.id === selectedStudentId}
                         ringColor={
                           showGroupColors
@@ -169,6 +191,8 @@ export function ClassroomExplorer({
                   <group key={student.id} position={[x, 0, 0]}>
                     <PersonFigure
                       preset={preset}
+                      name={student.fullName}
+                      outfitColor={student.outfitColor}
                       selected={student.id === selectedStudentId}
                       ringColor={
                         showGroupColors ? groupColor(student.groupIndex) : null
@@ -228,6 +252,21 @@ export function ClassroomExplorer({
                 ),
               )}
             </div>
+
+            <ColorSwatchPicker
+              disabled={isPending}
+              isCustom={selectedStudent.outfitColor !== null}
+              currentColor={
+                selectedStudent.outfitColor ??
+                (findAvatarPreset(selectedStudent.avatarId) ??
+                  listAvatarPresets("STUDENT", selectedStudent.gender)[0])
+                  ?.outfitColor ??
+                "#000000"
+              }
+              onSelect={handleSelectColor}
+              onReset={handleResetColor}
+            />
+
             <Button
               variant="outline"
               size="sm"

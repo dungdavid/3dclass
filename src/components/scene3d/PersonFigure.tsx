@@ -1,6 +1,6 @@
 "use client";
 
-import { RoundedBox, Outlines } from "@react-three/drei";
+import { RoundedBox, Outlines, Billboard, Text } from "@react-three/drei";
 import type { ThreeEvent } from "@react-three/fiber";
 import type { AvatarPreset } from "@/lib/avatar-presets";
 
@@ -9,6 +9,8 @@ const SOCK_COLOR = "#f4f4f4";
 
 type PersonFigureProps = {
   preset: AvatarPreset;
+  name?: string;
+  outfitColor?: string | null;
   selected?: boolean;
   ringColor?: string | null;
   onClick?: (event: ThreeEvent<MouseEvent>) => void;
@@ -63,11 +65,14 @@ function Hair({ preset }: { preset: AvatarPreset }) {
 /** Khối người đơn giản (đầu/thân/tay/chân) dùng chung cho học sinh và giáo viên. */
 export function PersonFigure({
   preset,
+  name,
+  outfitColor,
   selected,
   ringColor,
   onClick,
 }: PersonFigureProps) {
   const isFemale = preset.gender === "FEMALE";
+  const resolvedOutfitColor = outfitColor ?? preset.outfitColor;
 
   return (
     <group
@@ -129,17 +134,17 @@ export function PersonFigure({
         radius={0.03}
         position={[0, 0.73, 0]}
       >
-        <meshStandardMaterial color={preset.outfitColor} />
+        <meshStandardMaterial color={resolvedOutfitColor} />
       </RoundedBox>
 
       {/* tay */}
       <mesh position={[-0.24, 0.72, 0]}>
         <boxGeometry args={[0.12, 0.38, 0.14]} />
-        <meshStandardMaterial color={preset.outfitColor} />
+        <meshStandardMaterial color={resolvedOutfitColor} />
       </mesh>
       <mesh position={[0.24, 0.72, 0]}>
         <boxGeometry args={[0.12, 0.38, 0.14]} />
-        <meshStandardMaterial color={preset.outfitColor} />
+        <meshStandardMaterial color={resolvedOutfitColor} />
       </mesh>
 
       {/* đầu */}
@@ -149,6 +154,21 @@ export function PersonFigure({
         </RoundedBox>
         <Hair preset={preset} />
       </group>
+
+      {name && (
+        <Billboard position={[0, 1.48, 0]}>
+          <Text
+            fontSize={0.1}
+            color="#1f2937"
+            anchorX="center"
+            anchorY="bottom"
+            outlineWidth={0.008}
+            outlineColor="#ffffff"
+          >
+            {name}
+          </Text>
+        </Billboard>
+      )}
 
       {selected && (
         <RoundedBox

@@ -7,11 +7,13 @@ import { LogOut } from "lucide-react";
 type DashboardNavProps = {
   teacherName: string;
   teacherAvatarId: string;
+  teacherOutfitColor: string | null;
 };
 
 export function DashboardNav({
   teacherName,
   teacherAvatarId,
+  teacherOutfitColor,
 }: DashboardNavProps) {
   return (
     <header className="bg-card flex h-16 items-center justify-between border-b px-6">
@@ -23,7 +25,10 @@ export function DashboardNav({
           Xin chào,{" "}
           <span className="text-foreground font-medium">{teacherName}</span>
         </span>
-        <TeacherAvatarPicker currentAvatarId={teacherAvatarId} />
+        <TeacherAvatarPicker
+          currentAvatarId={teacherAvatarId}
+          currentOutfitColor={teacherOutfitColor}
+        />
         <form action={logoutAction}>
           <Button type="submit" variant="ghost" size="sm">
             <LogOut className="size-4" />

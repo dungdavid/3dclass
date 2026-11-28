@@ -3,7 +3,8 @@
 import { useTransition } from "react";
 import { toast } from "sonner";
 import { setTeacherAvatarAction } from "@/actions/avatar";
-import { listAvatarPresets } from "@/lib/avatar-presets";
+import { findAvatarPreset, listAvatarPresets } from "@/lib/avatar-presets";
+import { ColorSwatchPicker } from "@/components/classroom/color-swatch-picker";
 import {
   Dialog,
   DialogContent,
@@ -17,10 +18,12 @@ import { User } from "lucide-react";
 
 type TeacherAvatarPickerProps = {
   currentAvatarId: string;
+  currentOutfitColor: string | null;
 };
 
 export function TeacherAvatarPicker({
   currentAvatarId,
+  currentOutfitColor,
 }: TeacherAvatarPickerProps) {
   const [isPending, startTransition] = useTransition();
   const presets = [
@@ -28,10 +31,11 @@ export function TeacherAvatarPicker({
     ...listAvatarPresets("TEACHER", "FEMALE"),
   ];
 
-  function handleSelect(avatarId: string) {
+  function submitChange(avatarId: string, outfitColor?: string) {
     startTransition(async () => {
       const formData = new FormData();
       formData.set("avatarId", avatarId);
+      if (outfitColor !== undefined) formData.set("outfitColor", outfitColor);
       const result = await setTeacherAvatarAction({ status: "idle" }, formData);
       if (result.status === "error") {
         toast.error(result.message ?? "Cập nhật nhân vật thất bại");
@@ -40,6 +44,9 @@ export function TeacherAvatarPicker({
       }
     });
   }
+
+  const defaultColor =
+    findAvatarPreset(currentAvatarId)?.outfitColor ?? "#000000";
 
   return (
     <Dialog>
@@ -64,7 +71,7 @@ export function TeacherAvatarPicker({
               key={preset.id}
               type="button"
               disabled={isPending}
-              onClick={() => handleSelect(preset.id)}
+              onClick={() => submitChange(preset.id)}
               className={`flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors ${
                 currentAvatarId === preset.id
                   ? "border-primary bg-primary/10"
@@ -73,12 +80,25 @@ export function TeacherAvatarPicker({
             >
               <span
                 className="size-8 rounded-full border"
-                style={{ backgroundColor: preset.outfitColor }}
+                style={{
+                  backgroundColor:
+                    currentAvatarId === preset.id && currentOutfitColor
+                      ? currentOutfitColor
+                      : preset.outfitColor,
+                }}
               />
               {preset.label}
             </button>
           ))}
         </div>
+
+        <ColorSwatchPicker
+          disabled={isPending}
+          isCustom={currentOutfitColor !== null}
+          currentColor={currentOutfitColor ?? defaultColor}
+          onSelect={(color) => submitChange(currentAvatarId, color)}
+          onReset={() => submitChange(currentAvatarId, "")}
+        />
       </DialogContent>
     </Dialog>
   );

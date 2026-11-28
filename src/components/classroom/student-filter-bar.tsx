@@ -38,6 +38,9 @@ export function StudentFilterBar({
     } else {
       params.delete(key);
     }
+    // Đổi bộ lọc thì quay lại trang 1 — tránh lọc ra ít kết quả hơn nhưng vẫn
+    // đứng ở trang đã chọn trước đó, dễ hiển thị trang trống gây hiểu lầm.
+    params.delete("page");
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname);
   }

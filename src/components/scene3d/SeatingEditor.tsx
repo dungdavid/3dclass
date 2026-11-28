@@ -193,6 +193,8 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
                     >
                       <PersonFigure
                         preset={preset}
+                        name={student.fullName}
+                        outfitColor={student.outfitColor}
                         selected={studentId === selectedId}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -220,6 +222,8 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
                   <group key={studentId} position={[x, 0, 0]}>
                     <PersonFigure
                       preset={preset}
+                      name={student.fullName}
+                      outfitColor={student.outfitColor}
                       selected={studentId === selectedId}
                       onClick={(event) => {
                         event.stopPropagation();

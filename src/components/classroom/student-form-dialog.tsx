@@ -110,6 +110,36 @@ export function StudentFormDialog({
             <FieldError errors={state.fieldErrors?.gender} />
           </div>
 
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="address">Địa chỉ</Label>
+            <Input
+              id="address"
+              name="address"
+              defaultValue={student?.address ?? ""}
+            />
+            <FieldError errors={state.fieldErrors?.address} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="parentName">Tên phụ huynh</Label>
+            <Input
+              id="parentName"
+              name="parentName"
+              defaultValue={student?.parentName ?? ""}
+            />
+            <FieldError errors={state.fieldErrors?.parentName} />
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="parentPhone">Số điện thoại phụ huynh</Label>
+            <Input
+              id="parentPhone"
+              name="parentPhone"
+              defaultValue={student?.parentPhone ?? ""}
+            />
+            <FieldError errors={state.fieldErrors?.parentPhone} />
+          </div>
+
           {state.status === "error" && state.message && (
             <p className="text-destructive text-sm">{state.message}</p>
           )}

@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { StudentFilterBar } from "@/components/classroom/student-filter-bar";
 import { StudentFormDialog } from "@/components/classroom/student-form-dialog";
+import { StudentPagination } from "@/components/classroom/student-pagination";
 import { DeleteStudentButton } from "@/components/classroom/delete-student-button";
 import { GENDER_LABELS } from "@/lib/labels";
 import { Pencil, Plus, Users } from "lucide-react";
@@ -35,11 +36,19 @@ export default async function StudentListPage(
 
   const searchRaw = searchParams.search;
   const genderRaw = searchParams.gender;
+  const pageRaw = searchParams.page;
   const search = typeof searchRaw === "string" ? searchRaw : undefined;
   const genderParam = typeof genderRaw === "string" ? genderRaw : undefined;
   const gender = genderParam && isGender(genderParam) ? genderParam : undefined;
+  const pageParam = typeof pageRaw === "string" ? Number(pageRaw) : 1;
+  const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
 
-  const students = await listStudents(classId, teacher.id, { search, gender });
+  const {
+    students,
+    total,
+    page: currentPage,
+    totalPages,
+  } = await listStudents(classId, teacher.id, { search, gender }, page);
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,52 +84,75 @@ export default async function StudentListPage(
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Họ và tên</TableHead>
-                <TableHead>Giới tính</TableHead>
-                <TableHead className="w-24 text-right">Thao tác</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {students.map((student) => (
-                <TableRow key={student.id}>
-                  <TableCell className="font-medium">
-                    {student.fullName}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {GENDER_LABELS[student.gender]}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="flex justify-end gap-1">
-                    <StudentFormDialog
-                      classId={classId}
-                      student={student}
-                      trigger={
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          aria-label="Chỉnh sửa học sinh"
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-                      }
-                    />
-                    <DeleteStudentButton
-                      classId={classId}
-                      studentId={student.id}
-                      studentName={student.fullName}
-                    />
-                  </TableCell>
+        <>
+          <div className="overflow-x-auto rounded-xl border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Họ và tên</TableHead>
+                  <TableHead>Giới tính</TableHead>
+                  <TableHead>Địa chỉ</TableHead>
+                  <TableHead>Tên phụ huynh</TableHead>
+                  <TableHead>SĐT phụ huynh</TableHead>
+                  <TableHead className="w-24 text-right">Thao tác</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {students.map((student) => (
+                  <TableRow key={student.id}>
+                    <TableCell className="font-medium whitespace-nowrap">
+                      {student.fullName}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {GENDER_LABELS[student.gender]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground max-w-48 truncate">
+                      {student.address ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
+                      {student.parentName ?? "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground whitespace-nowrap">
+                      {student.parentPhone ?? "—"}
+                    </TableCell>
+                    <TableCell className="flex justify-end gap-1">
+                      <StudentFormDialog
+                        classId={classId}
+                        student={student}
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Chỉnh sửa học sinh"
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                        }
+                      />
+                      <DeleteStudentButton
+                        classId={classId}
+                        studentId={student.id}
+                        studentName={student.fullName}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <StudentPagination
+            pathname={`/lop-hoc/${classId}/hoc-sinh`}
+            searchParams={{ search, gender }}
+            page={currentPage}
+            totalPages={totalPages}
+            total={total}
+          />
+        </>
       )}
     </div>
   );
 }
+

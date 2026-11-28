@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCurrentTeacher } from "@/lib/session";
 import { requireOwnedClass } from "@/services/class.service";
-import { listStudents } from "@/services/student.service";
+import { countStudents } from "@/services/student.service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users } from "lucide-react";
@@ -25,7 +25,7 @@ export default async function ClassDetailPage(
 ) {
   const { classId } = await props.params;
   const teacher = await requireCurrentTeacher();
-  const students = await listStudents(classId, teacher.id);
+  const studentCount = await countStudents(classId, teacher.id);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -37,7 +37,7 @@ export default async function ClassDetailPage(
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <p className="text-3xl font-semibold">{students.length}</p>
+          <p className="text-3xl font-semibold">{studentCount}</p>
           <Button
             variant="outline"
             nativeButton={false}

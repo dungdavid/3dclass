@@ -27,6 +27,7 @@ model Teacher {
   passwordHash String
   fullName     String
   avatarId     String   @default("teacher_male")
+  outfitColor  String?
   classes      Class[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -56,6 +57,10 @@ model Student {
   fullName    String
   gender      Gender
   avatarId    String       @default("male_1")
+  outfitColor String?
+  address     String?
+  parentName  String?
+  parentPhone String?
   seat        StudentSeat?
   groupMember GroupMember?
   createdAt   DateTime     @default(now())

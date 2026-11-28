@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const classFindUnique = vi.fn();
 const studentFindUnique = vi.fn();
 const studentFindMany = vi.fn();
+const studentCount = vi.fn();
 const studentCreate = vi.fn();
 const studentUpdate = vi.fn();
 const studentDelete = vi.fn();
@@ -15,6 +16,7 @@ vi.mock("@/lib/prisma", () => ({
     student: {
       findUnique: (...args: unknown[]) => studentFindUnique(...args),
       findMany: (...args: unknown[]) => studentFindMany(...args),
+      count: (...args: unknown[]) => studentCount(...args),
       create: (...args: unknown[]) => studentCreate(...args),
       update: (...args: unknown[]) => studentUpdate(...args),
       delete: (...args: unknown[]) => studentDelete(...args),
@@ -33,6 +35,7 @@ beforeEach(() => {
   classFindUnique.mockReset();
   studentFindUnique.mockReset();
   studentFindMany.mockReset();
+  studentCount.mockReset();
   studentCreate.mockReset();
   studentUpdate.mockReset();
   studentDelete.mockReset();
@@ -47,6 +50,7 @@ describe("listStudents", () => {
 
   it("filters by gender when requested", async () => {
     classFindUnique.mockResolvedValue({ id: "class-1", teacherId: TEACHER_A });
+    studentCount.mockResolvedValue(0);
     studentFindMany.mockResolvedValue([]);
     await listStudents("class-1", TEACHER_A, { gender: "FEMALE" });
     expect(studentFindMany).toHaveBeenCalledWith(
@@ -58,6 +62,22 @@ describe("listStudents", () => {
       }),
     );
   });
+
+  it("paginates results and reports total pages", async () => {
+    classFindUnique.mockResolvedValue({ id: "class-1", teacherId: TEACHER_A });
+    studentCount.mockResolvedValue(25);
+    studentFindMany.mockResolvedValue([]);
+    const result = await listStudents("class-1", TEACHER_A, {}, 2, 10);
+    expect(studentFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: 10, take: 10 }),
+    );
+    expect(result).toMatchObject({
+      total: 25,
+      page: 2,
+      pageSize: 10,
+      totalPages: 3,
+    });
+  });
 });
 
 describe("createStudent", () => {
@@ -67,6 +87,9 @@ describe("createStudent", () => {
       createStudent("class-1", TEACHER_A, {
         fullName: "Nguyễn Văn A",
         gender: "MALE",
+        address: null,
+        parentName: null,
+        parentPhone: null,
       }),
     ).rejects.toThrow(AppError);
     expect(studentCreate).not.toHaveBeenCalled();
@@ -83,6 +106,9 @@ describe("updateStudent / deleteStudent authorization", () => {
       updateStudent("student-1", TEACHER_A, {
         fullName: "Nguyễn Văn A",
         gender: "MALE",
+        address: null,
+        parentName: null,
+        parentPhone: null,
       }),
     ).rejects.toThrow(AppError);
     expect(studentUpdate).not.toHaveBeenCalled();

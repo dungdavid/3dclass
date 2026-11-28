@@ -15,6 +15,9 @@ function parseStudentForm(formData: FormData) {
   return studentInputSchema.safeParse({
     fullName: formData.get("fullName"),
     gender: formData.get("gender"),
+    address: formData.get("address"),
+    parentName: formData.get("parentName"),
+    parentPhone: formData.get("parentPhone"),
   });
 }
 
