@@ -42,3 +42,6 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# claude code session artifacts
+/.claude/scheduled_tasks.lock
