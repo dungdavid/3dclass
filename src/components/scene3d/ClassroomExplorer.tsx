@@ -15,6 +15,7 @@ import {
   seatPosition,
   unassignedStudentPosition,
 } from "./layout-geometry";
+import { clusterStudentsByGroup } from "./group-seating";
 import {
   AVATAR_PRESETS,
   findAvatarPreset,
@@ -67,20 +68,35 @@ export function ClassroomExplorer({
 
   const { width, depth } = roomDimensions(sceneData.rows, sceneData.columns);
 
+  // Chỉ dùng để XEM trực quan trong màn hình Chia nhóm — không ghi đè sơ đồ
+  // chỗ ngồi thật. Học sinh chưa có nhóm vẫn hiển thị theo seatId thật/khu chờ.
+  const clusterSeatByStudentId = useMemo(
+    () =>
+      showGroupColors
+        ? clusterStudentsByGroup(sceneData.students, sceneData.seats)
+        : null,
+    [showGroupColors, sceneData],
+  );
+
   const studentsBySeat = useMemo(() => {
     const map = new Map<string, typeof sceneData.students>();
     for (const student of sceneData.students) {
-      if (!student.seatId) continue;
-      const list = map.get(student.seatId) ?? [];
+      const seatId = clusterSeatByStudentId?.get(student.id) ?? student.seatId;
+      if (!seatId) continue;
+      const list = map.get(seatId) ?? [];
       list.push(student);
-      map.set(student.seatId, list);
+      map.set(seatId, list);
     }
     return map;
-  }, [sceneData]);
+  }, [sceneData, clusterSeatByStudentId]);
 
   const unassignedStudents = useMemo(
-    () => sceneData.students.filter((student) => !student.seatId),
-    [sceneData],
+    () =>
+      sceneData.students.filter(
+        (student) =>
+          !(clusterSeatByStudentId?.get(student.id) ?? student.seatId),
+      ),
+    [sceneData, clusterSeatByStudentId],
   );
 
   const selectedStudent = sceneData.students.find(

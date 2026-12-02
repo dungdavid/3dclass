@@ -77,8 +77,9 @@ export default async function GroupingPage(
           Chia nhóm ngẫu nhiên
         </h2>
         <p className="text-muted-foreground text-sm">
-          Chia nhóm không làm thay đổi sơ đồ chỗ ngồi hiện tại — chỉ thêm màu
-          nhận diện nhóm trong lớp học 3D.
+          Học sinh được xếp tạm vào bàn theo từng khu vực nhóm để xem trực
+          quan — không ghi đè sơ đồ chỗ ngồi thật đã lưu (xem lại ở mục Sắp
+          xếp chỗ ngồi).
         </p>
       </div>
 
