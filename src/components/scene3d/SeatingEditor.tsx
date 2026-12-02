@@ -278,7 +278,7 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
             target={[0, 0.9, depth / 2]}
             minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
             maxDistance={Math.max(width, depth) * 1.3}
-            minPolarAngle={0.2}
+            minPolarAngle={topDown ? 0 : 0.2}
             maxPolarAngle={Math.PI / 2.1}
             onChange={(e) => {
               // Xem ghi chú tương ứng trong ClassroomExplorer.tsx: giới hạn
