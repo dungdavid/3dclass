@@ -125,108 +125,68 @@ export function ClassroomExplorer({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 lg:flex-row">
-      <div className="bg-accent/20 h-[520px] flex-1 overflow-hidden rounded-xl border">
-        <Canvas
-          shadows={false}
-          dpr={[1, 1.5]}
-          camera={{
-            position: [
-              width * 0.32,
-              Math.max(width, depth) * 0.42,
-              depth * 0.06,
-            ],
-            fov: 50,
-          }}
-          onPointerMissed={() => setSelectedStudentId(null)}
-        >
-          <ambientLight intensity={0.65} />
-          <directionalLight position={[3, 6, 2]} intensity={0.5} />
+    <div className="bg-accent/20 relative h-[640px] w-full overflow-hidden rounded-xl border">
+      <Canvas
+        className="h-full w-full"
+        shadows={false}
+        dpr={[1, 1.5]}
+        camera={{
+          position: [width * 0.32, Math.max(width, depth) * 0.42, depth * 0.06],
+          fov: 50,
+        }}
+        onPointerMissed={() => setSelectedStudentId(null)}
+      >
+        <ambientLight intensity={0.65} />
+        <directionalLight position={[3, 6, 2]} intensity={0.5} />
 
-          <TopDownCameraRig
-            active={topDown}
-            width={width}
-            depth={depth}
-            controlsRef={controlsRef}
-          />
-          <Room width={width} depth={depth} />
-          <FrontArea />
-          {teacherPreset && (
-            <group position={[0, 0, 1.1]} rotation={[0, Math.PI, 0]}>
-              <PersonFigure
-                preset={teacherPreset}
-                name={sceneData.teacherName}
-                outfitColor={sceneData.teacherOutfitColor}
-              />
-            </group>
-          )}
+        <TopDownCameraRig
+          active={topDown}
+          width={width}
+          depth={depth}
+          controlsRef={controlsRef}
+        />
+        <Room width={width} depth={depth} />
+        <FrontArea />
+        {teacherPreset && (
+          <group position={[0, 0, 1.1]} rotation={[0, Math.PI, 0]}>
+            <PersonFigure
+              preset={teacherPreset}
+              name={sceneData.teacherName}
+              outfitColor={sceneData.teacherOutfitColor}
+            />
+          </group>
+        )}
 
-          <CeilingFan position={[0, 2.8, depth / 2]} />
-          <FluorescentLight position={[-width / 4, 3, depth / 3]} />
-          <FluorescentLight position={[width / 4, 3, (depth * 2) / 3]} />
+        <CeilingFan position={[0, 2.8, depth / 2]} />
+        <FluorescentLight position={[-width / 4, 3, depth / 3]} />
+        <FluorescentLight position={[width / 4, 3, (depth * 2) / 3]} />
 
-          {sceneData.seats.map((seat) => {
-            const [x, y, z] = seatPosition(
-              seat.row,
-              seat.column,
-              sceneData.columns,
-            );
-            const occupants = studentsBySeat.get(seat.id) ?? [];
-            const seatSpan = 0.5 * Math.max(seat.capacity, 1) + 0.3;
-            return (
-              <group key={seat.id} position={[x, y, z]}>
-                <StudentDesk capacity={seat.capacity} />
-                {occupants.map((student, index) => {
-                  const preset =
-                    findAvatarPreset(student.avatarId) ??
-                    listAvatarPresets("STUDENT", student.gender)[0];
-                  if (!preset) return null;
-                  const seatCount = Math.max(seat.capacity, 1);
-                  const offsetX =
-                    -seatSpan / 2 +
-                    0.25 +
-                    (index * (seatSpan - 0.5)) / Math.max(seatCount - 1, 1);
-                  return (
-                    <group
-                      key={student.id}
-                      position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
-                    >
-                      <PersonFigure
-                        preset={preset}
-                        name={student.fullName}
-                        outfitColor={student.outfitColor}
-                        selected={student.id === selectedStudentId}
-                        ringColor={
-                          showGroupColors
-                            ? groupColor(student.groupIndex)
-                            : null
-                        }
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setSelectedStudentId(student.id);
-                        }}
-                      />
-                    </group>
-                  );
-                })}
-              </group>
-            );
-          })}
-
-          {unassignedStudents.length > 0 && (
-            <group position={[0, 0, depth - 0.8]}>
-              {unassignedStudents.map((student, index) => {
+        {sceneData.seats.map((seat) => {
+          const [x, y, z] = seatPosition(
+            seat.row,
+            seat.column,
+            sceneData.columns,
+          );
+          const occupants = studentsBySeat.get(seat.id) ?? [];
+          const seatSpan = 0.5 * Math.max(seat.capacity, 1) + 0.3;
+          return (
+            <group key={seat.id} position={[x, y, z]}>
+              <StudentDesk capacity={seat.capacity} />
+              {occupants.map((student, index) => {
                 const preset =
                   findAvatarPreset(student.avatarId) ??
                   listAvatarPresets("STUDENT", student.gender)[0];
                 if (!preset) return null;
-                const position = unassignedStudentPosition(
-                  index,
-                  unassignedStudents.length,
-                  width,
-                );
+                const seatCount = Math.max(seat.capacity, 1);
+                const offsetX =
+                  -seatSpan / 2 +
+                  0.25 +
+                  (index * (seatSpan - 0.5)) / Math.max(seatCount - 1, 1);
                 return (
-                  <group key={student.id} position={position}>
+                  <group
+                    key={student.id}
+                    position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
+                  >
                     <PersonFigure
                       preset={preset}
                       name={student.fullName}
@@ -244,67 +204,101 @@ export function ClassroomExplorer({
                 );
               })}
             </group>
-          )}
+          );
+        })}
 
-          <OrbitControls
-            ref={controlsRef}
-            makeDefault
-            enableRotate={!topDown}
-            target={[0, 0.9, depth / 2]}
-            minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
-            maxDistance={Math.max(width, depth) * 1.3}
-            minPolarAngle={topDown ? 0 : 0.2}
-            maxPolarAngle={Math.PI / 2.1}
-            onChange={(e) => {
-              // Giới hạn bán kính hình cầu (min/maxDistance) không đủ để chặn
-              // camera xuyên tường: phòng là hình hộp chữ nhật, cùng 1 bán kính
-              // có thể an toàn ở góc phương vị này nhưng lọt ra ngoài tường ở
-              // góc phương vị khác (xem ghi chú debug trong ledger kế hoạch).
-              // Clamp trực tiếp theo đúng hình dạng phòng thay vì chỉ theo bán kính.
-              const controls = e?.target;
-              const cam = controls?.object;
-              if (!cam) return;
-              const margin = 0.5;
-              const halfWidth = width / 2 - margin;
-              const clampedX = Math.min(
-                halfWidth,
-                Math.max(-halfWidth, cam.position.x),
+        {unassignedStudents.length > 0 && (
+          <group position={[0, 0, depth - 0.8]}>
+            {unassignedStudents.map((student, index) => {
+              const preset =
+                findAvatarPreset(student.avatarId) ??
+                listAvatarPresets("STUDENT", student.gender)[0];
+              if (!preset) return null;
+              const position = unassignedStudentPosition(
+                index,
+                unassignedStudents.length,
+                width,
               );
-              const clampedZ = Math.min(
-                depth - margin,
-                Math.max(margin, cam.position.z),
+              return (
+                <group key={student.id} position={position}>
+                  <PersonFigure
+                    preset={preset}
+                    name={student.fullName}
+                    outfitColor={student.outfitColor}
+                    selected={student.id === selectedStudentId}
+                    ringColor={
+                      showGroupColors ? groupColor(student.groupIndex) : null
+                    }
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setSelectedStudentId(student.id);
+                    }}
+                  />
+                </group>
               );
-              if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
-                cam.position.x = clampedX;
-                cam.position.z = clampedZ;
-                controls.update();
-              }
-            }}
-          />
-        </Canvas>
-      </div>
+            })}
+          </group>
+        )}
 
-      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
-        <div className="flex gap-2">
+        <OrbitControls
+          ref={controlsRef}
+          makeDefault
+          enableRotate={!topDown}
+          target={[0, 0.9, depth / 2]}
+          minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
+          maxDistance={Math.max(width, depth) * 1.3}
+          minPolarAngle={topDown ? 0 : 0.2}
+          maxPolarAngle={Math.PI / 2.1}
+          onChange={(e) => {
+            // Giới hạn bán kính hình cầu (min/maxDistance) không đủ để chặn
+            // camera xuyên tường: phòng là hình hộp chữ nhật, cùng 1 bán kính
+            // có thể an toàn ở góc phương vị này nhưng lọt ra ngoài tường ở
+            // góc phương vị khác (xem ghi chú debug trong ledger kế hoạch).
+            // Clamp trực tiếp theo đúng hình dạng phòng thay vì chỉ theo bán kính.
+            const controls = e?.target;
+            const cam = controls?.object;
+            if (!cam) return;
+            const margin = 0.5;
+            const halfWidth = width / 2 - margin;
+            const clampedX = Math.min(
+              halfWidth,
+              Math.max(-halfWidth, cam.position.x),
+            );
+            const clampedZ = Math.min(
+              depth - margin,
+              Math.max(margin, cam.position.z),
+            );
+            if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
+              cam.position.x = clampedX;
+              cam.position.z = clampedZ;
+              controls.update();
+            }
+          }}
+        />
+      </Canvas>
+
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-3">
+        <div className="pointer-events-auto flex justify-end gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="flex-1"
+            className="bg-background/90 shadow backdrop-blur-sm"
             onClick={handleResetView}
           >
             Đặt lại góc nhìn
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="flex-1"
+            className="bg-background/90 shadow backdrop-blur-sm"
             onClick={handleToggleTopDown}
           >
             {topDown ? "Thoát xem từ trên" : "Xem từ trên xuống"}
           </Button>
         </div>
+
         {selectedStudent ? (
-          <div className="flex flex-col gap-3 rounded-xl border p-4">
+          <div className="bg-background/95 pointer-events-auto ml-auto flex w-full max-w-xs flex-col gap-3 rounded-xl border p-4 shadow-lg backdrop-blur-sm">
             <div>
               <p className="font-medium">{selectedStudent.fullName}</p>
               <p className="text-muted-foreground text-sm">
@@ -342,9 +336,10 @@ export function ClassroomExplorer({
               isCustom={selectedStudent.outfitColor !== null}
               currentColor={
                 selectedStudent.outfitColor ??
-                (findAvatarPreset(selectedStudent.avatarId) ??
-                  listAvatarPresets("STUDENT", selectedStudent.gender)[0])
-                  ?.outfitColor ??
+                (
+                  findAvatarPreset(selectedStudent.avatarId) ??
+                  listAvatarPresets("STUDENT", selectedStudent.gender)[0]
+                )?.outfitColor ??
                 "#000000"
               }
               onSelect={handleSelectColor}
@@ -360,7 +355,7 @@ export function ClassroomExplorer({
             </Button>
           </div>
         ) : (
-          <div className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
+          <div className="bg-background/90 text-muted-foreground pointer-events-auto ml-auto max-w-xs rounded-xl border border-dashed p-3 text-sm shadow backdrop-blur-sm">
             Nhấp vào một học sinh trong lớp học 3D để xem thông tin và tùy chỉnh
             nhân vật.
           </div>

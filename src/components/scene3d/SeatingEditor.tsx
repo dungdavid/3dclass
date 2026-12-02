@@ -149,112 +149,71 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 lg:flex-row">
-      <div className="bg-accent/20 h-[520px] flex-1 overflow-hidden rounded-xl border">
-        <Canvas
-          dpr={[1, 1.5]}
-          camera={{
-            position: [
-              width * 0.32,
-              Math.max(width, depth) * 0.42,
-              depth * 0.06,
-            ],
-            fov: 50,
-          }}
-          onPointerMissed={() => setSelectedId(null)}
-        >
-          <ambientLight intensity={0.65} />
-          <directionalLight position={[3, 6, 2]} intensity={0.5} />
-          <TopDownCameraRig
-            active={topDown}
-            width={width}
-            depth={depth}
-            controlsRef={controlsRef}
-          />
-          <Room width={width} depth={depth} />
-          <FrontArea />
-          <CeilingFan position={[0, 2.8, depth / 2]} />
-          <FluorescentLight position={[-width / 4, 3, depth / 3]} />
-          <FluorescentLight position={[width / 4, 3, (depth * 2) / 3]} />
+    <div className="bg-accent/20 relative h-[640px] w-full overflow-hidden rounded-xl border">
+      <Canvas
+        className="h-full w-full"
+        dpr={[1, 1.5]}
+        camera={{
+          position: [width * 0.32, Math.max(width, depth) * 0.42, depth * 0.06],
+          fov: 50,
+        }}
+        onPointerMissed={() => setSelectedId(null)}
+      >
+        <ambientLight intensity={0.65} />
+        <directionalLight position={[3, 6, 2]} intensity={0.5} />
+        <TopDownCameraRig
+          active={topDown}
+          width={width}
+          depth={depth}
+          controlsRef={controlsRef}
+        />
+        <Room width={width} depth={depth} />
+        <FrontArea />
+        <CeilingFan position={[0, 2.8, depth / 2]} />
+        <FluorescentLight position={[-width / 4, 3, depth / 3]} />
+        <FluorescentLight position={[width / 4, 3, (depth * 2) / 3]} />
 
-          {sceneData.seats.map((seat) => {
-            const [x, y, z] = seatPosition(
-              seat.row,
-              seat.column,
-              sceneData.columns,
-            );
-            const occupantIds = studentsBySeat.get(seat.id) ?? [];
-            const seatSpan = 0.5 * Math.max(seat.capacity, 1) + 0.3;
-            const seatCount = Math.max(seat.capacity, 1);
-            return (
-              <group
-                key={seat.id}
-                position={[x, y, z]}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  handleSeatClick(seat.id, seat.capacity);
-                }}
-              >
-                {/* vùng click vô hình phủ cả bàn+ghế — khoảng trống giữa các
+        {sceneData.seats.map((seat) => {
+          const [x, y, z] = seatPosition(
+            seat.row,
+            seat.column,
+            sceneData.columns,
+          );
+          const occupantIds = studentsBySeat.get(seat.id) ?? [];
+          const seatSpan = 0.5 * Math.max(seat.capacity, 1) + 0.3;
+          const seatCount = Math.max(seat.capacity, 1);
+          return (
+            <group
+              key={seat.id}
+              position={[x, y, z]}
+              onClick={(event) => {
+                event.stopPropagation();
+                handleSeatClick(seat.id, seat.capacity);
+              }}
+            >
+              {/* vùng click vô hình phủ cả bàn+ghế — khoảng trống giữa các
                     chân bàn/ghế không có hình khối nào để tia raycast trúng */}
-                <mesh position={[0, 0.5, -0.1]}>
-                  <boxGeometry args={[seatSpan + 0.2, 1, 1]} />
-                  <meshBasicMaterial
-                    transparent
-                    opacity={0}
-                    depthWrite={false}
-                  />
-                </mesh>
-                <StudentDesk capacity={seat.capacity} />
-                {occupantIds.map((studentId, index) => {
-                  const student = studentById(studentId);
-                  if (!student) return null;
-                  const preset =
-                    findAvatarPreset(student.avatarId) ??
-                    listAvatarPresets("STUDENT", student.gender)[0];
-                  if (!preset) return null;
-                  const offsetX =
-                    -seatSpan / 2 +
-                    0.25 +
-                    (index * (seatSpan - 0.5)) / Math.max(seatCount - 1, 1);
-                  return (
-                    <group
-                      key={studentId}
-                      position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
-                    >
-                      <PersonFigure
-                        preset={preset}
-                        name={student.fullName}
-                        outfitColor={student.outfitColor}
-                        selected={studentId === selectedId}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          handleStudentClick(studentId);
-                        }}
-                      />
-                    </group>
-                  );
-                })}
-              </group>
-            );
-          })}
-
-          {unassignedIds.length > 0 && (
-            <group position={[0, 0, depth - 0.8]}>
-              {unassignedIds.map((studentId, index) => {
+              <mesh position={[0, 0.5, -0.1]}>
+                <boxGeometry args={[seatSpan + 0.2, 1, 1]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+              </mesh>
+              <StudentDesk capacity={seat.capacity} />
+              {occupantIds.map((studentId, index) => {
                 const student = studentById(studentId);
                 if (!student) return null;
                 const preset =
                   findAvatarPreset(student.avatarId) ??
                   listAvatarPresets("STUDENT", student.gender)[0];
                 if (!preset) return null;
-                const position = unassignedStudentPosition(
-                  index,
-                  unassignedIds.length,
-                  width,
-                );
+                const offsetX =
+                  -seatSpan / 2 +
+                  0.25 +
+                  (index * (seatSpan - 0.5)) / Math.max(seatCount - 1, 1);
                 return (
-                  <group key={studentId} position={position}>
+                  <group
+                    key={studentId}
+                    position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
+                  >
                     <PersonFigure
                       preset={preset}
                       name={student.fullName}
@@ -269,102 +228,133 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
                 );
               })}
             </group>
-          )}
+          );
+        })}
 
-          <OrbitControls
-            ref={controlsRef}
-            makeDefault
-            enableRotate={!topDown}
-            target={[0, 0.9, depth / 2]}
-            minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
-            maxDistance={Math.max(width, depth) * 1.3}
-            minPolarAngle={topDown ? 0 : 0.2}
-            maxPolarAngle={Math.PI / 2.1}
-            onChange={(e) => {
-              // Xem ghi chú tương ứng trong ClassroomExplorer.tsx: giới hạn
-              // bán kính hình cầu không đủ để chặn camera xuyên tường của
-              // phòng hình hộp chữ nhật — clamp trực tiếp theo hình dạng phòng.
-              const controls = e?.target;
-              const cam = controls?.object;
-              if (!cam) return;
-              const margin = 0.5;
-              const halfWidth = width / 2 - margin;
-              const clampedX = Math.min(
-                halfWidth,
-                Math.max(-halfWidth, cam.position.x),
+        {unassignedIds.length > 0 && (
+          <group position={[0, 0, depth - 0.8]}>
+            {unassignedIds.map((studentId, index) => {
+              const student = studentById(studentId);
+              if (!student) return null;
+              const preset =
+                findAvatarPreset(student.avatarId) ??
+                listAvatarPresets("STUDENT", student.gender)[0];
+              if (!preset) return null;
+              const position = unassignedStudentPosition(
+                index,
+                unassignedIds.length,
+                width,
               );
-              const clampedZ = Math.min(
-                depth - margin,
-                Math.max(margin, cam.position.z),
+              return (
+                <group key={studentId} position={position}>
+                  <PersonFigure
+                    preset={preset}
+                    name={student.fullName}
+                    outfitColor={student.outfitColor}
+                    selected={studentId === selectedId}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleStudentClick(studentId);
+                    }}
+                  />
+                </group>
               );
-              if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
-                cam.position.x = clampedX;
-                cam.position.z = clampedZ;
-                controls.update();
-              }
-            }}
-          />
-        </Canvas>
-      </div>
+            })}
+          </group>
+        )}
 
-      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
-        <div className="flex gap-2">
+        <OrbitControls
+          ref={controlsRef}
+          makeDefault
+          enableRotate={!topDown}
+          target={[0, 0.9, depth / 2]}
+          minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
+          maxDistance={Math.max(width, depth) * 1.3}
+          minPolarAngle={topDown ? 0 : 0.2}
+          maxPolarAngle={Math.PI / 2.1}
+          onChange={(e) => {
+            // Xem ghi chú tương ứng trong ClassroomExplorer.tsx: giới hạn
+            // bán kính hình cầu không đủ để chặn camera xuyên tường của
+            // phòng hình hộp chữ nhật — clamp trực tiếp theo hình dạng phòng.
+            const controls = e?.target;
+            const cam = controls?.object;
+            if (!cam) return;
+            const margin = 0.5;
+            const halfWidth = width / 2 - margin;
+            const clampedX = Math.min(
+              halfWidth,
+              Math.max(-halfWidth, cam.position.x),
+            );
+            const clampedZ = Math.min(
+              depth - margin,
+              Math.max(margin, cam.position.z),
+            );
+            if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
+              cam.position.x = clampedX;
+              cam.position.z = clampedZ;
+              controls.update();
+            }
+          }}
+        />
+      </Canvas>
+
+      <div className="pointer-events-none absolute inset-0 flex flex-col justify-between gap-3 p-3">
+        <div className="pointer-events-auto flex justify-end gap-2">
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="flex-1"
+            className="bg-background/90 shadow backdrop-blur-sm"
             onClick={handleResetView}
           >
             Đặt lại góc nhìn
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
-            className="flex-1"
+            className="bg-background/90 shadow backdrop-blur-sm"
             onClick={handleToggleTopDown}
           >
             {topDown ? "Thoát xem từ trên" : "Xem từ trên xuống"}
           </Button>
         </div>
-        <div className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
-          Nhấp 1 học sinh để chọn, rồi nhấp học sinh/bàn khác để chuyển/hoán đổi
-          chỗ. Học sinh &quot;chưa có chỗ&quot; đứng ở hàng cuối lớp.
-        </div>
 
-        {selectedId && (
-          <div className="flex flex-col gap-2 rounded-xl border p-4">
-            <p className="text-sm font-medium">
-              Đang chọn: {studentById(selectedId)?.fullName}
-            </p>
-            <Button variant="outline" size="sm" onClick={handleUnassign}>
-              Bỏ chỗ ngồi hiện tại
-            </Button>
+        <div className="flex items-end justify-between gap-3">
+          {selectedId ? (
+            <div className="bg-background/95 pointer-events-auto flex max-w-xs flex-col gap-2 rounded-xl border p-4 shadow-lg backdrop-blur-sm">
+              <p className="text-sm font-medium">
+                Đang chọn: {studentById(selectedId)?.fullName}
+              </p>
+              <Button variant="outline" size="sm" onClick={handleUnassign}>
+                Bỏ chỗ ngồi hiện tại
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedId(null)}
+              >
+                Bỏ chọn
+              </Button>
+            </div>
+          ) : (
+            <div className="bg-background/90 text-muted-foreground pointer-events-auto max-w-xs rounded-xl border border-dashed p-3 text-sm shadow backdrop-blur-sm">
+              Nhấp 1 học sinh để chọn, rồi nhấp học sinh/bàn khác để chuyển/hoán
+              đổi chỗ. Học sinh &quot;chưa có chỗ&quot; đứng ở hàng cuối lớp.
+            </div>
+          )}
+
+          <div className="pointer-events-auto flex gap-2">
             <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedId(null)}
+              variant="outline"
+              className="bg-background/90 shadow backdrop-blur-sm"
+              disabled={!hasChanges || isSaving}
+              onClick={handleCancel}
             >
-              Bỏ chọn
+              Hủy
+            </Button>
+            <Button disabled={!hasChanges || isSaving} onClick={handleSave}>
+              {isSaving ? "Đang lưu..." : "Lưu"}
             </Button>
           </div>
-        )}
-
-        <div className="mt-auto flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1"
-            disabled={!hasChanges || isSaving}
-            onClick={handleCancel}
-          >
-            Hủy
-          </Button>
-          <Button
-            className="flex-1"
-            disabled={!hasChanges || isSaving}
-            onClick={handleSave}
-          >
-            {isSaving ? "Đang lưu..." : "Lưu"}
-          </Button>
         </div>
       </div>
     </div>
