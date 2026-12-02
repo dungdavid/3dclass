@@ -220,7 +220,7 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
                   return (
                     <group
                       key={studentId}
-                      position={[seatCount > 1 ? offsetX : 0, 0, -0.35]}
+                      position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
                     >
                       <PersonFigure
                         preset={preset}

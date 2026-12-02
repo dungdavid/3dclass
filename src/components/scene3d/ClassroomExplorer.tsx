@@ -189,7 +189,7 @@ export function ClassroomExplorer({
                   return (
                     <group
                       key={student.id}
-                      position={[seatCount > 1 ? offsetX : 0, 0, -0.35]}
+                      position={[seatCount > 1 ? offsetX : 0, 0, 0.35]}
                     >
                       <PersonFigure
                         preset={preset}

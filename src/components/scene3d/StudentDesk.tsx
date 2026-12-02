@@ -6,12 +6,14 @@ type StudentDeskProps = {
 
 function Chair({ x }: { x: number }) {
   return (
-    <group position={[x, 0, -0.35]}>
+    // Ghế đặt phía sau bàn so với bảng (z dương = xa bảng hơn mặt bàn ở z=0),
+    // để bàn nằm giữa bảng và học sinh — đúng hướng ngồi quay mặt lên bảng.
+    <group position={[x, 0, 0.35]}>
       <mesh position={[0, 0.22, 0]}>
         <boxGeometry args={[0.38, 0.04, 0.38]} />
         <meshStandardMaterial color="#b0875a" />
       </mesh>
-      <mesh position={[0, 0.45, -0.17]}>
+      <mesh position={[0, 0.45, 0.17]}>
         <boxGeometry args={[0.38, 0.5, 0.04]} />
         <meshStandardMaterial color="#b0875a" />
       </mesh>
