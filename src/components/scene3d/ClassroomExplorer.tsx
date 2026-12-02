@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { Room } from "./Room";
@@ -40,6 +40,23 @@ export function ClassroomExplorer({
     null,
   );
   const [isPending, startTransition] = useTransition();
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
+
+  function handleResetView() {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    // Không dùng controls.reset(): three-stdlib chụp target0 = (0,0,0) ngay
+    // trong constructor, trước khi prop `target` của JSX kịp gán — reset()
+    // trả đúng vị trí camera nhưng lại nhìn về gốc tọa độ thay vì tâm phòng.
+    // Tự set cả 2 giá trị để khớp đúng camera mặc định bên dưới.
+    controls.object.position.set(
+      width * 0.32,
+      Math.max(width, depth) * 0.42,
+      depth * 0.06,
+    );
+    controls.target.set(0, 0.9, depth / 2);
+    controls.update();
+  }
 
   const { width, depth } = roomDimensions(sceneData.rows, sceneData.columns);
 
@@ -217,16 +234,46 @@ export function ClassroomExplorer({
           )}
 
           <OrbitControls
+            ref={controlsRef}
             makeDefault
             target={[0, 0.9, depth / 2]}
-            minDistance={3}
+            minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
             maxDistance={Math.max(width, depth) * 1.3}
+            minPolarAngle={0.2}
             maxPolarAngle={Math.PI / 2.1}
+            onChange={(e) => {
+              // Giới hạn bán kính hình cầu (min/maxDistance) không đủ để chặn
+              // camera xuyên tường: phòng là hình hộp chữ nhật, cùng 1 bán kính
+              // có thể an toàn ở góc phương vị này nhưng lọt ra ngoài tường ở
+              // góc phương vị khác (xem ghi chú debug trong ledger kế hoạch).
+              // Clamp trực tiếp theo đúng hình dạng phòng thay vì chỉ theo bán kính.
+              const controls = e?.target;
+              const cam = controls?.object;
+              if (!cam) return;
+              const margin = 0.5;
+              const halfWidth = width / 2 - margin;
+              const clampedX = Math.min(
+                halfWidth,
+                Math.max(-halfWidth, cam.position.x),
+              );
+              const clampedZ = Math.min(
+                depth - margin,
+                Math.max(margin, cam.position.z),
+              );
+              if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
+                cam.position.x = clampedX;
+                cam.position.z = clampedZ;
+                controls.update();
+              }
+            }}
           />
         </Canvas>
       </div>
 
-      <div className="w-full shrink-0 lg:w-72">
+      <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
+        <Button variant="outline" size="sm" onClick={handleResetView}>
+          Đặt lại góc nhìn
+        </Button>
         {selectedStudent ? (
           <div className="flex flex-col gap-3 rounded-xl border p-4">
             <div>

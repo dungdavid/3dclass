@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { toast } from "sonner";
@@ -36,6 +36,20 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
   const [pending, setPending] = useState(() => buildSeatMap(sceneData));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
+  const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
+
+  function handleResetView() {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    // Xem ghi chú tương ứng trong ClassroomExplorer.tsx.
+    controls.object.position.set(
+      width * 0.32,
+      Math.max(width, depth) * 0.42,
+      depth * 0.06,
+    );
+    controls.target.set(0, 0.9, depth / 2);
+    controls.update();
+  }
 
   const original = useMemo(() => buildSeatMap(sceneData), [sceneData]);
   const { width, depth } = roomDimensions(sceneData.rows, sceneData.columns);
@@ -245,16 +259,44 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
           )}
 
           <OrbitControls
+            ref={controlsRef}
             makeDefault
             target={[0, 0.9, depth / 2]}
-            minDistance={3}
+            minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
             maxDistance={Math.max(width, depth) * 1.3}
+            minPolarAngle={0.2}
             maxPolarAngle={Math.PI / 2.1}
+            onChange={(e) => {
+              // Xem ghi chú tương ứng trong ClassroomExplorer.tsx: giới hạn
+              // bán kính hình cầu không đủ để chặn camera xuyên tường của
+              // phòng hình hộp chữ nhật — clamp trực tiếp theo hình dạng phòng.
+              const controls = e?.target;
+              const cam = controls?.object;
+              if (!cam) return;
+              const margin = 0.5;
+              const halfWidth = width / 2 - margin;
+              const clampedX = Math.min(
+                halfWidth,
+                Math.max(-halfWidth, cam.position.x),
+              );
+              const clampedZ = Math.min(
+                depth - margin,
+                Math.max(margin, cam.position.z),
+              );
+              if (clampedX !== cam.position.x || clampedZ !== cam.position.z) {
+                cam.position.x = clampedX;
+                cam.position.z = clampedZ;
+                controls.update();
+              }
+            }}
           />
         </Canvas>
       </div>
 
       <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
+        <Button variant="outline" size="sm" onClick={handleResetView}>
+          Đặt lại góc nhìn
+        </Button>
         <div className="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">
           Nhấp 1 học sinh để chọn, rồi nhấp học sinh/bàn khác để chuyển/hoán đổi
           chỗ. Học sinh &quot;chưa có chỗ&quot; đứng ở hàng cuối lớp.
