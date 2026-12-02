@@ -22,3 +22,26 @@ export function roomDimensions(rows: number, columns: number) {
     FRONT_OFFSET + Math.max(rows, 1) * SEAT_SPACING_Z + ROOM_PADDING;
   return { width, depth };
 }
+
+export const UNASSIGNED_SPACING_X = 0.6;
+export const UNASSIGNED_SPACING_Z = 0.6;
+
+/** Xếp học sinh chưa có chỗ ngồi thành lưới nhiều hàng thay vì 1 hàng dài chồng lấn. */
+export function unassignedStudentPosition(
+  index: number,
+  total: number,
+  roomWidth: number,
+): [number, number, number] {
+  if (total <= 0) return [0, 0, 0];
+
+  const perRow = Math.max(1, Math.floor(roomWidth / UNASSIGNED_SPACING_X));
+  const row = Math.floor(index / perRow);
+  const col = index % perRow;
+  const rowCount = Math.ceil(total / perRow);
+  const countInThisRow =
+    row === rowCount - 1 ? total - row * perRow : perRow;
+
+  const x = (col - (countInThisRow - 1) / 2) * UNASSIGNED_SPACING_X;
+  const z = row === 0 ? 0 : -row * UNASSIGNED_SPACING_Z;
+  return [x, 0, z];
+}

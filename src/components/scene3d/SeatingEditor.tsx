@@ -10,7 +10,11 @@ import { StudentDesk } from "./StudentDesk";
 import { PersonFigure } from "./PersonFigure";
 import { CeilingFan } from "./CeilingFan";
 import { FluorescentLight } from "./FluorescentLight";
-import { roomDimensions, seatPosition } from "./layout-geometry";
+import {
+  roomDimensions,
+  seatPosition,
+  unassignedStudentPosition,
+} from "./layout-geometry";
 import { findAvatarPreset, listAvatarPresets } from "@/lib/avatar-presets";
 import { commitSeatChangesAction } from "@/actions/seat";
 import { Button } from "@/components/ui/button";
@@ -217,9 +221,13 @@ export function SeatingEditor({ sceneData }: SeatingEditorProps) {
                   findAvatarPreset(student.avatarId) ??
                   listAvatarPresets("STUDENT", student.gender)[0];
                 if (!preset) return null;
-                const x = (index - (unassignedIds.length - 1) / 2) * 0.6;
+                const position = unassignedStudentPosition(
+                  index,
+                  unassignedIds.length,
+                  width,
+                );
                 return (
-                  <group key={studentId} position={[x, 0, 0]}>
+                  <group key={studentId} position={position}>
                     <PersonFigure
                       preset={preset}
                       name={student.fullName}
