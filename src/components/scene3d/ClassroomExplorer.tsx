@@ -9,6 +9,7 @@ import { StudentDesk } from "./StudentDesk";
 import { PersonFigure } from "./PersonFigure";
 import { CeilingFan } from "./CeilingFan";
 import { FluorescentLight } from "./FluorescentLight";
+import { TopDownCameraRig } from "./TopDownCameraRig";
 import {
   roomDimensions,
   seatPosition,
@@ -40,6 +41,7 @@ export function ClassroomExplorer({
     null,
   );
   const [isPending, startTransition] = useTransition();
+  const [topDown, setTopDown] = useState(false);
   const controlsRef = useRef<React.ComponentRef<typeof OrbitControls>>(null);
 
   function handleResetView() {
@@ -56,6 +58,11 @@ export function ClassroomExplorer({
     );
     controls.target.set(0, 0.9, depth / 2);
     controls.update();
+  }
+
+  function handleToggleTopDown() {
+    if (topDown) handleResetView();
+    setTopDown(!topDown);
   }
 
   const { width, depth } = roomDimensions(sceneData.rows, sceneData.columns);
@@ -136,6 +143,12 @@ export function ClassroomExplorer({
           <ambientLight intensity={0.65} />
           <directionalLight position={[3, 6, 2]} intensity={0.5} />
 
+          <TopDownCameraRig
+            active={topDown}
+            width={width}
+            depth={depth}
+            controlsRef={controlsRef}
+          />
           <Room width={width} depth={depth} />
           <FrontArea />
           {teacherPreset && (
@@ -236,6 +249,7 @@ export function ClassroomExplorer({
           <OrbitControls
             ref={controlsRef}
             makeDefault
+            enableRotate={!topDown}
             target={[0, 0.9, depth / 2]}
             minDistance={Math.max(3, Math.min(width, depth) * 0.35)}
             maxDistance={Math.max(width, depth) * 1.3}
@@ -271,9 +285,24 @@ export function ClassroomExplorer({
       </div>
 
       <div className="flex w-full shrink-0 flex-col gap-3 lg:w-72">
-        <Button variant="outline" size="sm" onClick={handleResetView}>
-          Đặt lại góc nhìn
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={handleResetView}
+          >
+            Đặt lại góc nhìn
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            onClick={handleToggleTopDown}
+          >
+            {topDown ? "Thoát xem từ trên" : "Xem từ trên xuống"}
+          </Button>
+        </div>
         {selectedStudent ? (
           <div className="flex flex-col gap-3 rounded-xl border p-4">
             <div>
