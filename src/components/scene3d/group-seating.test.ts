@@ -68,4 +68,36 @@ describe("clusterStudentsByGroup", () => {
     expect(result.get("s1")).toBe("only-desk");
     expect(result.has("s2")).toBe(false);
   });
+
+  it("spreads students out evenly across spare seats instead of packing them", () => {
+    const students: TestStudent[] = [
+      { id: "s1", groupIndex: 0 },
+      { id: "s2", groupIndex: 0 },
+    ];
+    // 4 slots for 2 students — twice the capacity needed.
+    const seats: TestSeat[] = [
+      { id: "col0-row0", capacity: 1, row: 0, column: 0 },
+      { id: "col0-row1", capacity: 1, row: 1, column: 0 },
+      { id: "col1-row0", capacity: 1, row: 0, column: 1 },
+      { id: "col1-row1", capacity: 1, row: 1, column: 1 },
+    ];
+    const result = clusterStudentsByGroup(students, seats);
+    // Skips a slot between them instead of sitting shoulder-to-shoulder.
+    expect(result.get("s1")).toBe("col0-row0");
+    expect(result.get("s2")).toBe("col1-row0");
+  });
+
+  it("packs tightly (no gaps) when there is no spare capacity", () => {
+    const students: TestStudent[] = [
+      { id: "s1", groupIndex: 0 },
+      { id: "s2", groupIndex: 0 },
+    ];
+    const seats: TestSeat[] = [
+      { id: "col0-row0", capacity: 1, row: 0, column: 0 },
+      { id: "col1-row0", capacity: 1, row: 0, column: 1 },
+    ];
+    const result = clusterStudentsByGroup(students, seats);
+    expect(result.get("s1")).toBe("col0-row0");
+    expect(result.get("s2")).toBe("col1-row0");
+  });
 });
